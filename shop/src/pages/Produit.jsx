@@ -6,7 +6,6 @@ import { fmtPrix, fmtMontant, prixLot, remiseQuantiteGroupee } from '../lib/pric
 import { chargerProduit, chargerCouleurs, chargerProduitsLies, chargerRuptures } from '../lib/catalog';
 import { paliersEffectifs } from '../lib/remises';
 import { trackPixel, trackTikTok, trackGA4, envoyerTikTokCAPI, cookieTtpPourTikTok, idEvenement } from '../lib/pixel';
-import BoutonFavori from '../components/BoutonFavori';
 import AvisProduit, { ResumeAvis } from '../components/AvisProduit';
 import GarantiesGrid from '../components/GarantiesGrid';
 import CarrouselProduits from '../components/CarrouselProduits';
@@ -346,7 +345,6 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
       <div className="lg:sticky lg:top-24 lg:self-start">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-xl tracking-wide">{produit.name}</h1>
-          <BoutonFavori slug={produit.slug} className="shrink-0 mt-1 text-gray-400 hover:text-red-500" />
         </div>
         <ResumeAvis productId={produit.id} />
         {produit.is_bestseller && (
