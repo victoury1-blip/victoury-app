@@ -241,7 +241,7 @@ export default function Reglages() {
             </p>
           )}
           <p className="text-xs text-gray-500 mb-3">
-            Par défaut, un carillon simple pour le son — déposez votre propre fichier pour le remplacer.
+            Par défaut, un « cha-ching » de caisse — déposez votre propre fichier pour le remplacer. Pour le même son dans la barre de notifications du téléphone : <a href="/cha-ching.wav" download className="underline">télécharger cha-ching.wav</a>, puis le choisir comme son des notifications « Victoury Shop » dans les réglages Android.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex items-center gap-2 px-3 py-2 border border-gray-200 text-xs tracking-wide uppercase cursor-pointer">

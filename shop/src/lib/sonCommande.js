@@ -2,7 +2,10 @@
    audio à charger : deux notes qui montent, comme le "cha-ching" familier
    des caisses en ligne (WooCommerce, Shopify…), sans dépendre d'un asset
    externe ni de sa licence. */
+import { genererChaChing } from './chaChing';
+
 let ctx;
+let tampon = null;
 
 function contexte() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -31,7 +34,21 @@ export function jouerSonCommande(sonUrl) {
     catch { /* lecture impossible : on retombe sur le carillon */ }
   }
   try {
-    note(880, 0, 0.18);
-    note(1318.5, 0.09, 0.35);
-  } catch { /* AudioContext indisponible ou bloqué par le navigateur */ }
+    // « Cha-ching » de caisse (voir chaChing.js), calculé une seule fois.
+    const c = contexte();
+    if (c.state === 'suspended') c.resume().catch(() => {});
+    if (!tampon) {
+      const pcm = genererChaChing(c.sampleRate);
+      tampon = c.createBuffer(1, pcm.length, c.sampleRate);
+      tampon.getChannelData(0).set(pcm);
+    }
+    const src = c.createBufferSource();
+    const vol = c.createGain();
+    vol.gain.value = 0.8;
+    src.buffer = tampon;
+    src.connect(vol).connect(c.destination);
+    src.start();
+  } catch {
+    try { note(880, 0, 0.18); note(1318.5, 0.09, 0.35); } catch { /* audio bloqué */ }
+  }
 }
