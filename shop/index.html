@@ -152,11 +152,25 @@
     <script>
       window.addEventListener('load', function () {
         try {
-          if (getComputedStyle(document.body).marginTop !== '8px') { sessionStorage.removeItem('victoury_css_reload'); return; }
-          if (sessionStorage.getItem('victoury_css_reload')) return;
-          sessionStorage.setItem('victoury_css_reload', '1');
-          var u = new URL(location.href); u.searchParams.set('_v', Date.now());
-          location.replace(u.toString());
+          if (getComputedStyle(document.body).marginTop !== '8px') return;
+          // 1) Recharge la feuille de style sous une adresse neuve (?r=…) : une
+          //    copie abîmée gardée par le CDN pour l'adresse normale est ainsi
+          //    contournée, sans recharger la page.
+          var liens = document.querySelectorAll('link[rel="stylesheet"][href^="/assets/"]');
+          for (var i = 0; i < liens.length; i++) {
+            var l = document.createElement('link');
+            l.rel = 'stylesheet';
+            l.href = liens[i].getAttribute('href') + '?r=' + Date.now();
+            document.head.appendChild(l);
+          }
+          // 2) Toujours rien après 2 s : un seul rechargement complet.
+          setTimeout(function () {
+            if (getComputedStyle(document.body).marginTop !== '8px') return;
+            if (sessionStorage.getItem('victoury_css_reload')) return;
+            sessionStorage.setItem('victoury_css_reload', '1');
+            var u = new URL(location.href); u.searchParams.set('_v', Date.now());
+            location.replace(u.toString());
+          }, 2000);
         } catch (e) {}
       });
     </script>
