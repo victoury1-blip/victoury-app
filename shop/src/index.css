@@ -7,8 +7,6 @@
    page de gauche à droite avec une bande blanche à droite. `clip` (et non
    `hidden`) ne casse pas les en-têtes `sticky`. */
 html, body { overflow-x: clip; overscroll-behavior-x: none; }
-/* build 2026-11-30b : nouveau nom de fichier CSS (ancien empoisonné dans le cache CDN). */
-:root { --victoury-build: 2; }
 
 /* Police "Jost" hébergée ici (public/fonts) plutôt que chargée chez Google
    Fonts : ça évite la connexion à un domaine tiers (fonts.googleapis.com +

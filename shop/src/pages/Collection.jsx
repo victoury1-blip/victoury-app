@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLang } from '../lib/i18n';
 import { useParams } from 'react-router-dom';
 import CarteProduit from '../components/CarteProduit';
 import AvisClients from '../components/AvisClients';
@@ -14,8 +13,6 @@ const LOT = 8;
 
 export default function Collection({ theme, remises }) {
   const { slug } = useParams();
-  const { lang } = useLang();
-  const ar = lang === 'ar';
   const [etat, setEtat] = useState({ chargement: true, collection: null, produits: [] });
   const [taille, setTaille] = useState('');
   const [avis, setAvis] = useState([]);
@@ -89,31 +86,15 @@ export default function Collection({ theme, remises }) {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-lg tracking-[0.2em] uppercase">{etat.collection.name}</h1>
+        {tailles.length > 0 && (
+          <select value={taille} onChange={e => setTaille(e.target.value)}
+            className="border border-gray-200 px-3 py-2 text-xs tracking-wide uppercase bg-white"
+            aria-label="Filtrer par taille">
+            <option value="">Toutes les tailles</option>
+            {tailles.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        )}
       </div>
-      {/* Filtre taille en boutons (plus de menu déroulant) : un bandeau de la
-          couleur du bandeau d'annonce, toutes les tailles visibles d'un coup,
-          un seul tap pour filtrer. */}
-      {tailles.length > 0 && (
-        <div className="mt-4 rounded-lg px-3.5 py-3" dir={ar ? 'rtl' : 'ltr'}
-          style={{ background: theme?.couleurAnnonceFond || '#111111' }}>
-          <p className="text-sm font-semibold mb-2" style={{ color: theme?.couleurAnnonceTexte || '#ffffff' }}>
-            {ar ? 'قلبي على المقاس ديالك' : 'Filtrer par taille'}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {['', ...tailles].map(t => {
-              const actif = taille === t;
-              return (
-                <button key={t || 'tout'} type="button" onClick={() => setTaille(t)}
-                  aria-pressed={actif}
-                  className={`min-w-[2.75rem] px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    actif ? 'bg-black/35 text-white ring-1 ring-white/60' : 'bg-white text-ink hover:bg-gray-100'}`}>
-                  {t || (ar ? 'الكل' : 'Tout')}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
       {etat.collection.description && (
         <p className="mt-3 text-sm text-gray-500 max-w-2xl">{etat.collection.description}</p>
       )}

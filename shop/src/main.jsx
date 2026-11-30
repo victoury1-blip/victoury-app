@@ -17,6 +17,3 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 );
-
-// Change le nom des fichiers JS à chaque besoin de contourner un cache CDN empoisonné.
-window.__VICTOURY_BUILD = '2026-11-30b';
