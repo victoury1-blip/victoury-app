@@ -144,5 +144,21 @@
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>
+    <!-- Filet de sécurité après une mise en ligne : une page gardée en cache
+         quelques secondes peut demander l'ANCIENNE feuille de style, qui
+         n'existe plus — le site s'affichait alors sans aucune mise en forme.
+         Sans styles, <body> garde sa marge de 8px par défaut (Tailwind la met
+         à 0) : on recharge alors UNE fois la page, en contournant le cache. -->
+    <script>
+      window.addEventListener('load', function () {
+        try {
+          if (getComputedStyle(document.body).marginTop !== '8px') { sessionStorage.removeItem('victoury_css_reload'); return; }
+          if (sessionStorage.getItem('victoury_css_reload')) return;
+          sessionStorage.setItem('victoury_css_reload', '1');
+          var u = new URL(location.href); u.searchParams.set('_v', Date.now());
+          location.replace(u.toString());
+        } catch (e) {}
+      });
+    </script>
   </body>
 </html>
