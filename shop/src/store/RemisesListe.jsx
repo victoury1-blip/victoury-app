@@ -92,13 +92,17 @@ export default function RemisesListe() {
                   <span className="text-gray-400">Article n°</span>
                   <input value={p.rang} onChange={e => majPalier(i, 'rang', e.target.value)} type="number" min="2" className={`${champ} w-20`} />
                   <span className="text-gray-400">→ −</span>
-                  <input value={p.pourcent} onChange={e => majPalier(i, 'pourcent', e.target.value)} type="number" min="0" max="100" className={`${champ} w-20`} />
+                  <input value={p.pourcent} onChange={e => majPalier(i, 'pourcent', e.target.value)} type="number" min="0" max="100" step="any" className={`${champ} w-24`} />
                   <span className="text-gray-400">%</span>
                   <button onClick={() => retirerPalier(i)} className="ml-auto text-xs text-gray-400 hover:text-red-500">Retirer</button>
                 </div>
               ))}
             </div>
             <button onClick={ajouterPalier} className="mt-2 text-xs text-gray-500">+ Ajouter un palier</button>
+            <CalculLot onAppliquer={(pourcent) => setEdite(x => {
+              const autres = x.paliers.filter(p => Number(p.rang) !== 2);
+              return { ...x, paliers: [{ rang: 2, pourcent }, ...autres].sort((a, b) => a.rang - b.rang) };
+            })} />
           </div>
           <div className="flex gap-2 pt-2">
             <button onClick={enregistrerRegle} className="bg-ink text-white px-4 py-2 text-xs tracking-widest uppercase">Enregistrer</button>
@@ -142,6 +146,34 @@ export default function RemisesListe() {
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+/* « 2 pour 500 DH » au lieu d'un pourcentage à deviner : à partir du prix
+   d'un article et du prix voulu pour deux, calcule la remise exacte sur le
+   2ᵉ article (ex. 260 DH, 2 pour 500 → −7,6923 % sur le 2ᵉ = 20 DH). */
+function CalculLot({ onAppliquer }) {
+  const [prix, setPrix] = useState('');
+  const [lot, setLot] = useState('');
+  const p = Number(prix), l = Number(lot);
+  const valide = p > 0 && l > p && l < 2 * p;
+  const pourcent = valide ? Math.round(((2 * p - l) / p) * 100 * 10000) / 10000 : null;
+  return (
+    <div className="mt-4 p-3 bg-gray-50 border border-gray-200 text-xs">
+      <p className="font-medium text-gray-600 mb-2">Offre « 2 pour … DH »</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-gray-500">Prix d'un article</span>
+        <input value={prix} onChange={e => setPrix(e.target.value)} type="number" min="0" placeholder="260" className="w-20 border border-gray-200 px-2 py-1.5 bg-white" />
+        <span className="text-gray-500">DH — 2 pour</span>
+        <input value={lot} onChange={e => setLot(e.target.value)} type="number" min="0" placeholder="500" className="w-20 border border-gray-200 px-2 py-1.5 bg-white" />
+        <span className="text-gray-500">DH</span>
+        <button type="button" disabled={!valide} onClick={() => onAppliquer(pourcent)}
+          className="bg-ink text-white px-3 py-1.5 disabled:opacity-40">Appliquer</button>
+      </div>
+      <p className="mt-1.5 text-gray-400">
+        {valide ? `→ 2ᵉ article −${pourcent} % (−${(2 * p - l).toLocaleString('fr-FR')} DH)` : 'Le prix pour 2 doit être entre le prix d\'un et le prix de deux articles.'}
+      </p>
     </div>
   );
 }
