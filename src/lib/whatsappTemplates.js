@@ -5,6 +5,7 @@ const DEFAULT_TEMPLATES = {
     message: `‏✅ سلام {name} ،
 ‏الطلب ديالك رقم {tracking} تأكد ✅
 ‏💰 الثمن : {price} درهم
+‏📍 المدينة : {city}
 *‏غادي نتواصلو معاك قريب للتوصيل إن شاء الله.*`,
   },
   expedier: {
@@ -14,6 +15,7 @@ const DEFAULT_TEMPLATES = {
 ‏🛵 خداه ليفرور {livreur}.
 *‏📲 رقم هاتف ليفرور: {livreurPhone}*
 ‏💰 الثمن : {price} درهم التوصيل فابور
+‏📍 المدينة : {city}
 *‏غادي يتواصل معاك اليوم إن شاء الله.*`,
   },
   ramasse: {
@@ -23,6 +25,7 @@ const DEFAULT_TEMPLATES = {
 ‏🛵 ليفرور: {livreur}
 *‏📲 رقم هاتف ليفرور: {livreurPhone}*
 ‏💰 الثمن : {price} درهم
+‏📍 المدينة : {city}
 *‏غادي يتواصل معاك قريب إن شاء الله.*`,
   },
   recu_livreur: {
@@ -32,6 +35,7 @@ const DEFAULT_TEMPLATES = {
 ‏🛵 ليفرور: {livreur}
 *‏📲 رقم هاتف ليفرور: {livreurPhone}*
 ‏💰 الثمن : {price} درهم
+‏📍 المدينة : {city}
 *‏غادي يتواصل معاك اليوم إن شاء الله.*`,
   },
   livre: {
@@ -94,7 +98,18 @@ export function buildWhatsappMessage(order, status) {
     ? (dp.phone || '')
     : (livreur?.telephone || '');
 
-  const msg = tpl.message
+  // L'adresse de livraison (ville) juste sous le prix : en lisant la
+  // conversation WhatsApp, on sait tout de suite de quelle commande / ville il
+  // s'agit. Ajoutée aussi aux modèles déjà personnalisés (enregistrés avant)
+  // qui n'ont pas encore la variable {city}.
+  let modele = tpl.message;
+  if (!modele.includes('{city}') && order.recipient?.city) {
+    const lignes = modele.split('\n');
+    const i = lignes.findIndex(l => l.includes('{price}'));
+    if (i !== -1) { lignes.splice(i + 1, 0, '‏📍 المدينة : {city}'); modele = lignes.join('\n'); }
+  }
+
+  const msg = modele
     .replace(/\{name\}/g, order.recipient.name || '')
     .replace(/\{tracking\}/g, tn)
     .replace(/\{price\}/g, order.price || '0')
