@@ -120,6 +120,9 @@ export default function PaniersAbandonnesListe() {
               )}
               <button onClick={() => supprimer(p.id)} title="Retirer de la liste"
                 className="p-2 text-gray-300 hover:text-red-500 shrink-0"><Trash2 size={14} /></button>
+              {envoi[p.id] && envoi[p.id] !== 'en cours' && envoi[p.id] !== 'ok' && (
+                <p className="basis-full text-[11px] text-red-600 mt-1">Erreur : {envoi[p.id]}</p>
+              )}
             </div>
           ))}
         </div>
