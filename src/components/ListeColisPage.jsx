@@ -1,3 +1,4 @@
+import { recupererLivreurOzon } from '../lib/ozonLivreur';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import useDebounce from '../hooks/useDebounce';
 import { supabase } from '../lib/supabase';
@@ -705,7 +706,18 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
     });
   }
 
-  function sendLivreurInfo(order) {
+  // Ozon sans livreur encore récupéré : on va le chercher ICI (plus besoin
+  // d'ouvrir la fenêtre Livraison 🚚 avant), puis WhatsApp s'ouvre avec le
+  // message complet. Un seul clic au lieu de trois.
+  const [chargementInfo, setChargementInfo] = useState(null);
+  async function sendLivreurInfo(order) {
+    if (/ozon/i.test(order.recipient?.delivery || '') && !getOzonDp(order).phone) {
+      setChargementInfo(order.id);
+      const r = await recupererLivreurOzon(order);
+      setChargementInfo(null);
+      if (!r.ok) { toast.error(r.raison); return; }
+      if (!r.phone) toast.info?.('Numéro du livreur non communiqué par Ozon — message envoyé avec le nom seulement');
+    }
     const wa = buildWhatsappMessage(order, 'expedier');
     if (wa) setWhatsappPopup({ ...wa, markSent: true });
     else toast.error("Aucune info livreur disponible (ouvrez Livraison 🚚 pour récupérer le livreur Ozon)");
@@ -1392,9 +1404,9 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                       let hasInfo = false;
                       const delivery = o.recipient?.delivery || '';
                       if (/ozon/i.test(delivery)) {
-                        // Ozon : il faut l'agent RÉEL récupéré via la fenêtre Livraison.
-                        const dp = getOzonDp(o);
-                        if (dp.name || dp.phone) hasInfo = true;
+                        // Ozon : le livreur réel est récupéré au clic si besoin
+                        // (sendLivreurInfo) — le bouton est donc toujours proposé.
+                        hasInfo = true;
                       } else if (delivery) {
                         // Livreur personnel : on prend SES coordonnées, jamais celles d'Ozon.
                         try {
@@ -1408,6 +1420,7 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                           // Toujours cliquable : permet de RENVOYER l'info (ex. corriger un
                           // envoi ou renvoyer après avoir récupéré le vrai livreur Ozon).
                           onClick={() => sendLivreurInfo(o)}
+                          disabled={chargementInfo === o.id}
                           title={sent ? 'Renvoyer l\'info livreur' : undefined}
                           className={`text-[10px] px-1.5 py-0.5 rounded-full border font-semibold transition-colors ${
                             sent
@@ -1415,7 +1428,7 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                               : 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100'
                           }`}
                         >
-                          {sent ? '✓ Envoyé' : '📩 Envoyer info'}
+                          {chargementInfo === o.id ? '⏳ Ozon…' : sent ? '✓ Envoyé' : '📩 Envoyer info'}
                         </button>
                       );
                     })()}
