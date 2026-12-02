@@ -820,18 +820,12 @@ export default function App() {
       if (ozoneEnCours || document.hidden) return;
       ozoneEnCours = true;
       try {
-        let cfg = JSON.parse(localStorage.getItem('auzone_config') || '{}');
-        if (!cfg.customerId || !cfg.apiKey) {
-          try { const r = await cloudGet('auzone_config'); if (r?.customerId) cfg = r; } catch {}
-        }
-        if (!cfg.customerId || !cfg.apiKey) return;
-        const base = `https://api.ozonexpress.ma/customers/${cfg.customerId}/${cfg.apiKey}`;
         const file = ordersRef.current.filter(o =>
           o.status === 'expedier' && (o.trackingNumber || o.ozoneTracking) && /ozon/i.test(o.recipient?.delivery || ''));
         await Promise.all(Array.from({ length: 5 }, async () => {
           while (file.length) {
             const o = file.shift();
-            const status = await statutOzonColis(o, base);
+            const status = await statutOzonColis(o);
             // « Programmé » lu ici et « Programmé 2026-10-31 » posé par le
             // webhook Ozon désignent la même étape : ne pas effacer la date.
             if (!status || status === o.ozoneLastStatus || String(o.ozoneLastStatus || '').startsWith(status + ' ')) continue;

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { normalizePhone, samePhone } from '../../lib/phoneUtils';
 import { X, Check, Phone, Truck } from 'lucide-react';
-import { cloudGet, cloudSet } from '../../lib/cloudSettings';
+import { cloudSet } from '../../lib/cloudSettings';
+import { ozonFetch } from '../../lib/ozonApi';
 
 export const DELIVERY_STATUSES = [
   { value: 'att_ramassage', label: 'En Attente Ramassage', color: '#f59e0b' },
@@ -40,18 +41,6 @@ export default function DeliveryStatusModal({ order, onClose, onSave }) {
   async function fetchOzone(customTn) {
     setOzoneState('loading');
     try {
-      let cfg = JSON.parse(localStorage.getItem('auzone_config') || '{}');
-      if (!cfg.customerId || !cfg.apiKey) {
-        try {
-          const remote = await cloudGet('auzone_config');
-          if (remote?.customerId && remote?.apiKey) {
-            cfg = remote;
-            localStorage.setItem('auzone_config', JSON.stringify(remote));
-          }
-        } catch {}
-      }
-      if (!cfg.customerId || !cfg.apiKey) { setOzoneState('no_config'); return; }
-      const base = `https://api.ozonexpress.ma/customers/${cfg.customerId}/${cfg.apiKey}`;
       const tns = customTn
         ? [customTn]
         : [...new Set([order.trackingNumber, order.ozoneTracking, order.id].filter(Boolean))];
@@ -63,8 +52,8 @@ export default function DeliveryStatusModal({ order, onClose, onSave }) {
           const ozAbort = new AbortController();
           const ozTimeout = setTimeout(() => ozAbort.abort(), 10000);
           const [trackRes, infoRes] = await Promise.all([
-            fetch(`${base}/tracking`, { method: 'POST', body, signal: ozAbort.signal }),
-            fetch(`${base}/parcel-info`, { method: 'POST', body: (() => { const f = new FormData(); f.append('tracking-number', tn); return f; })(), signal: ozAbort.signal }),
+            ozonFetch('tracking', { body, signal: ozAbort.signal }),
+            ozonFetch('parcel-info', { body: { 'tracking-number': tn }, signal: ozAbort.signal }),
           ]);
           clearTimeout(ozTimeout);
           const trackJson = trackRes.ok ? await trackRes.json() : null;

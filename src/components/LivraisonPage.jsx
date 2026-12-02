@@ -1,3 +1,4 @@
+import { ozonFetch } from '../lib/ozonApi';
 import React, { useState, useEffect } from 'react';
 import { cloudSet, cloudGet } from '../lib/cloudSettings';
 import {
@@ -338,13 +339,10 @@ function FraisPage({ livreur, onBack }) {
       const apiKey = apiCfg.cleApi || cfg.apiKey;
       let tarifMap = {};
 
-      if (customerId && apiKey) {
-        for (const ep of [
-          `https://api.ozonexpress.ma/customers/${customerId}/${apiKey}/tarifs`,
-          `https://api.ozonexpress.ma/customers/${customerId}/${apiKey}/prices`,
-        ]) {
+      if (livreur.isOzone || (customerId && apiKey)) {
+        for (const ep of ['tarifs', 'prices']) {
           try {
-            const tr = await fetch(ep);
+            const tr = await ozonFetch(ep);
             const td = await tr.json();
             const ta = Array.isArray(td) ? td : Object.values(td).find(Array.isArray) || [];
             if (ta.length > 0) {

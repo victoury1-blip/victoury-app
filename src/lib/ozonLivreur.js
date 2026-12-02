@@ -1,4 +1,5 @@
-import { cloudGet, cloudSet } from './cloudSettings';
+import { cloudSet } from './cloudSettings';
+import { ozonFetch } from './ozonApi';
 import { normalizePhone, samePhone } from './phoneUtils';
 import { ozonDpPayload } from './ozonDp';
 
@@ -26,25 +27,8 @@ export function livreurDepuisHistorique(histList) {
   return { name, phone };
 }
 
-async function configOzon() {
-  let cfg = {};
-  try { cfg = JSON.parse(localStorage.getItem('auzone_config') || '{}'); } catch { /* vide */ }
-  if (!cfg.customerId || !cfg.apiKey) {
-    try {
-      const remote = await cloudGet('auzone_config');
-      if (remote?.customerId && remote?.apiKey) {
-        cfg = remote;
-        localStorage.setItem('auzone_config', JSON.stringify(remote));
-      }
-    } catch { /* hors ligne */ }
-  }
-  return cfg.customerId && cfg.apiKey ? cfg : null;
-}
 
 export async function recupererLivreurOzon(order) {
-  const cfg = await configOzon();
-  if (!cfg) return { ok: false, raison: 'Configuration Ozon manquante (Paramètres)' };
-  const base = `https://api.ozonexpress.ma/customers/${cfg.customerId}/${cfg.apiKey}`;
   const tns = [...new Set([order.trackingNumber, order.ozoneTracking, order.id].filter(Boolean))];
   let colisTrouve = false;
 
@@ -54,8 +38,8 @@ export async function recupererLivreurOzon(order) {
       const ac = new AbortController();
       const t = setTimeout(() => ac.abort(), 10000);
       const [trackRes, infoRes] = await Promise.all([
-        fetch(`${base}/tracking`, { method: 'POST', body: form(), signal: ac.signal }),
-        fetch(`${base}/parcel-info`, { method: 'POST', body: form(), signal: ac.signal }),
+        ozonFetch('tracking', { body: form(), signal: ac.signal }),
+        ozonFetch('parcel-info', { body: form(), signal: ac.signal }),
       ]);
       clearTimeout(t);
       const trackJson = trackRes.ok ? await trackRes.json() : null;

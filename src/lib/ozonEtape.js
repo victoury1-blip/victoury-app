@@ -1,3 +1,4 @@
+import { ozonFetch } from './ozonApi';
 /* Dernière étape Ozon d'un colis, avec son commentaire.
  *
  * Le statut seul (« Retourné ») ne dit pas où se trouve le colis : c'est le
@@ -5,8 +6,6 @@
  * Agence GRAND CASA », « Distribué par ramasseur / En Agence », « Reçu par
  * client »… C'est ce qu'il faut lire pour savoir s'il faut passer à l'agence.
  */
-/* Chargé à la demande : le module reste testable sans client Supabase. */
-const cloud = () => import('./cloudSettings');
 
 // v2 : les anciennes entrées avaient perdu « Reporté pour : <date> » (voir plus bas).
 // v3 : + motif du refus / de l'annulation.
@@ -94,23 +93,9 @@ export function ecrireEtapeCache(id, etape) {
   return all[id];
 }
 
-async function configOzon() {
-  let cfg = {};
-  try { cfg = JSON.parse(localStorage.getItem('auzone_config') || '{}'); } catch { /* vide */ }
-  if (!cfg.customerId || !cfg.apiKey) {
-    try {
-      const remote = await cloud().then(m => m.cloudGet('auzone_config'));
-      if (remote?.customerId && remote?.apiKey) cfg = remote;
-    } catch { /* hors ligne */ }
-  }
-  return cfg.customerId && cfg.apiKey ? cfg : null;
-}
 
 /** Interroge Ozon pour un colis ; null si introuvable ou non configuré. */
 export async function chargerEtapeOzon(order) {
-  const cfg = await configOzon();
-  if (!cfg) return null;
-  const base = `https://api.ozonexpress.ma/customers/${cfg.customerId}/${cfg.apiKey}`;
   const codes = [...new Set([order.trackingNumber, order.ozoneTracking, order.id].filter(Boolean))];
   for (const tn of codes) {
     const body = new FormData();
@@ -118,7 +103,7 @@ export async function chargerEtapeOzon(order) {
     const ac = new AbortController();
     const t = setTimeout(() => ac.abort(), 10000);
     try {
-      const res = await fetch(`${base}/tracking`, { method: 'POST', body, signal: ac.signal });
+      const res = await ozonFetch('tracking', { body, signal: ac.signal });
       clearTimeout(t);
       if (!res.ok) continue;
       const json = await res.json();

@@ -1,3 +1,4 @@
+import { ozonFetch } from '../lib/ozonApi';
 import React, { useState, useEffect, useRef } from 'react';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import { supabase } from '../lib/supabase';
@@ -1471,7 +1472,7 @@ export default function SettingsPage({ orders = [], setOrders }) {
                     onClick={async () => {
                       setOzoneTrackLoading(true);
                       setOzoneTrackResult(null);
-                      const base = `https://api.ozonexpress.ma/customers/${auzone.customerId}/${auzone.apiKey}`;
+                      
                       const tn = ozoneTrackInput.trim();
                       try {
                         const trackBody = new FormData();
@@ -1479,8 +1480,8 @@ export default function SettingsPage({ orders = [], setOrders }) {
                         const infoBody = new FormData();
                         infoBody.append('tracking-number', tn);
                         const [trackRes, infoRes] = await Promise.all([
-                          fetch(`${base}/tracking`, { method: 'POST', body: trackBody }),
-                          fetch(`${base}/parcel-info`, { method: 'POST', body: infoBody }),
+                          ozonFetch('tracking', { body: trackBody }),
+                          ozonFetch('parcel-info', { body: infoBody }),
                         ]);
                         const trackJson = trackRes.ok ? await trackRes.json() : null;
                         const infoJson = infoRes.ok ? await infoRes.json() : null;
@@ -1591,10 +1592,10 @@ export default function SettingsPage({ orders = [], setOrders }) {
                 <p className="text-xs text-gray-500 mb-3">Met à jour automatiquement les statuts de tous vos colis validés depuis Ozone Express.</p>
                 <button
                   onClick={async () => {
-                    if (!auzone.customerId || !auzone.apiKey) return;
+
                     setOzoneSyncState({ status: 'loading', message: 'Synchronisation en cours...', count: 0 });
                     try {
-                      const base = `https://api.ozonexpress.ma/customers/${auzone.customerId}/${auzone.apiKey}`;
+                      
                       const validatedOrders = orders.filter(o => o.validated);
                       let updated = 0;
                       const statusMap = {
@@ -1624,8 +1625,8 @@ export default function SettingsPage({ orders = [], setOrders }) {
                           const infoBody = new FormData();
                           infoBody.append('tracking-number', tn);
                           const [trackRes, infoRes] = await Promise.all([
-                            fetch(`${base}/tracking`, { method: 'POST', body: trackBody }),
-                            fetch(`${base}/parcel-info`, { method: 'POST', body: infoBody }),
+                            ozonFetch('tracking', { body: trackBody }),
+                            ozonFetch('parcel-info', { body: infoBody }),
                           ]);
                           const trackJson = trackRes.ok ? await trackRes.json() : null;
                           const infoJson = infoRes.ok ? await infoRes.json() : null;

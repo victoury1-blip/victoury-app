@@ -1,3 +1,4 @@
+import { ozonFetch } from '../lib/ozonApi';
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Truck, CheckCircle2, XCircle, Loader2, Copy, AlertTriangle } from 'lucide-react';
 import { cloudGet } from '../lib/cloudSettings';
@@ -240,11 +241,6 @@ export default function OzoneModal({ order, orders = [], onClose, onSuccess }) {
   function f(field, val) { setForm((p) => ({ ...p, [field]: val })); }
 
   async function sendParcel() {
-    if (!form.customerId || !form.apiKey) {
-      setErrorMsg('Veuillez configurer votre ID Client et Clé API dans Paramètres.');
-      setStatus('error');
-      return;
-    }
     if (!form.receiver || !form.phone || !form.cityId || !form.address || !form.price) {
       setErrorMsg('Tous les champs obligatoires doivent être remplis.');
       setStatus('error');
@@ -254,7 +250,6 @@ export default function OzoneModal({ order, orders = [], onClose, onSuccess }) {
     setStatus('loading');
     setErrorMsg('');
 
-    const url = `https://api.ozonexpress.ma/customers/${form.customerId}/${form.apiKey}/add-parcel`;
     const body = new FormData();
     body.append('parcel-receiver', form.receiver);
     body.append('parcel-phone', form.phone);
@@ -283,8 +278,10 @@ export default function OzoneModal({ order, orders = [], onClose, onSuccess }) {
     body.append('tracking-number', order.trackingNumber || order.id);
 
     try {
-      const res = await fetch(url, { method: 'POST', body });
+      // Via notre serveur : la clé API Ozon n'est plus dans le navigateur.
+      const res = await ozonFetch('add-parcel', { body });
       const raw = await res.json();
+      if (res.status === 503) throw new Error('Ozon non configuré : ID client et clé API à renseigner (Paramètres ou Vercel).');
 
       /* Ozon Express wraps the response: { "ADD-PARCEL": { "RESULT": "SUCCESS", "TRACKING-NUMBER": "..." } } */
       const data = raw['ADD-PARCEL'] || raw;
@@ -310,7 +307,7 @@ export default function OzoneModal({ order, orders = [], onClose, onSuccess }) {
         setStatus('error');
       }
     } catch (err) {
-      setErrorMsg('Erreur réseau — Vérifiez vos identifiants et l\'URL API.');
+      setErrorMsg(/configur/i.test(err?.message || '') ? err.message : 'Erreur réseau — réessayez dans un instant.');
       setStatus('error');
     }
   }
@@ -399,32 +396,6 @@ export default function OzoneModal({ order, orders = [], onClose, onSuccess }) {
         {status !== 'success' && (
           <>
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-
-              {/* API credentials */}
-              {(form.customerId && form.apiKey) ? (
-                <div className="flex items-center gap-2 text-xs text-gray-400 bg-green-50 border border-green-100 rounded-lg px-3 py-2">
-                  <span className="w-2 h-2 rounded-full bg-green-400 inline-block shrink-0" />
-                  <span>API Ozon configurée — ID: <span className="font-mono text-gray-600">{form.customerId}</span></span>
-                  <button type="button" onClick={() => f('customerId', '')} className="ml-auto text-blue-500 hover:underline text-xs shrink-0">Modifier</button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 flex gap-2 text-xs text-amber-700">
-                    <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                    <span>Clés API non configurées. Remplissez ci-dessous ou allez dans <strong>Paramètres</strong>.</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className={labelCls}>ID Client <span className="text-red-500">*</span></label>
-                      <input value={form.customerId} onChange={(e) => f('customerId', e.target.value)} className={inputCls} placeholder="ex: 12345" />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Clé API <span className="text-red-500">*</span></label>
-                      <input value={form.apiKey} onChange={(e) => f('apiKey', e.target.value)} className={inputCls} placeholder="votre-cle-api" type="password" />
-                    </div>
-                  </div>
-                </div>
-              )}
 
               {/* Recipient */}
               <div className="grid grid-cols-2 gap-3">
