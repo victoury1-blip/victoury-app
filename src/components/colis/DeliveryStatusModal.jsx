@@ -31,6 +31,9 @@ export default function DeliveryStatusModal({ order, onClose, onSave }) {
   const [ozoneData, setOzoneData] = useState(null);
   const [manualTn, setManualTn] = useState('');
   const [phoneMismatch, setPhoneMismatch] = useState(null);
+  // Raison précise d'un échec (serveur ou message d'Ozon), affichée sous
+  // « Introuvable » : sans elle, clé erronée et colis absent se confondaient.
+  const [raisonEchec, setRaisonEchec] = useState('');
   const current = DELIVERY_STATUSES.find(s => s.value === status);
   const localStatus = DELIVERY_STATUSES.find(s => s.value === order.status);
 
@@ -56,8 +59,15 @@ export default function DeliveryStatusModal({ order, onClose, onSave }) {
             ozonFetch('parcel-info', { body: { 'tracking-number': tn }, signal: ozAbort.signal }),
           ]);
           clearTimeout(ozTimeout);
-          const trackJson = trackRes.ok ? await trackRes.json() : null;
-          const infoJson = infoRes.ok ? await infoRes.json() : null;
+          const trackJson = trackRes.ok ? await trackRes.json().catch(() => null) : null;
+          const infoJson = infoRes.ok ? await infoRes.json().catch(() => null) : null;
+          if (!trackRes.ok) {
+            const e = await trackRes.json().catch(() => ({}));
+            setRaisonEchec(`Serveur ${trackRes.status}${e?.error ? ` — ${e.error}` : ''}`);
+          } else {
+            const t = trackJson?.TRACKING || trackJson || {};
+            if (String(t.RESULT || '').toUpperCase() === 'ERROR') setRaisonEchec(`Ozon : ${t.MESSAGE || 'erreur'}`);
+          }
           const track = trackJson ? (trackJson['TRACKING'] || trackJson) : {};
           const parcel = infoJson ? (infoJson['PARCEL-INFO'] || infoJson) : {};
           if ((track['RESULT'] || '').toUpperCase() === 'ERROR' && (parcel['RESULT'] || '').toUpperCase() === 'ERROR') continue;
@@ -192,6 +202,7 @@ export default function DeliveryStatusModal({ order, onClose, onSave }) {
               {(ozoneState === 'error' || ozoneState === 'not_found') && (
                 <div className="py-2">
                   <p className="text-xs text-red-500 mb-2 text-center">Introuvable avec: {[ozTn, order.trackingNumber, order.id].filter(Boolean).join(', ')}</p>
+                  {raisonEchec && <p className="text-[11px] text-gray-500 mb-2 text-center">({raisonEchec})</p>}
                   <div className="flex gap-2">
                     <input
                       value={manualTn}
