@@ -48,7 +48,7 @@ async function postOzon(url, code) {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), 6000);
   try {
-    const r = await fetch(url, { method: 'POST', body, signal: ac.signal });
+    const r = await fetch(url, { method: 'POST', body, signal: ac.signal, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', Accept: 'application/json' } });
     return r.ok ? r.json() : null;
   } catch { return null; } finally { clearTimeout(t); }
 }
@@ -100,7 +100,10 @@ export default async function handler(req, res) {
   // Libellé exact lu chez Ozon (comme la fenêtre du camion), avec contrôle du
   // téléphone : un code qui désigne le colis de quelqu'un d'autre est ignoré.
   const cfgRes = await fetch(`${url}/rest/v1/settings?select=value&key=eq.auzone_config&limit=1`, { headers: h });
-  const cfg = cfgRes.ok ? (await cfgRes.json())?.[0]?.value : null;
+  // Clé des variables Vercel en priorité (nouvelle clé), sinon l'ancienne config.
+  const cfg = (process.env.OZON_CUSTOMER_ID && process.env.OZON_API_KEY)
+    ? { customerId: process.env.OZON_CUSTOMER_ID, apiKey: process.env.OZON_API_KEY }
+    : (cfgRes.ok ? (await cfgRes.json())?.[0]?.value : null);
   const ozon = await lireChezOzon(cfg, code);
   if (ozon?.telephone && chiffres9(ozon.telephone) !== chiffres9(o.recipient?.phone)) {
     return res.status(200).json({ ok: false, raison: 'autre client' });
