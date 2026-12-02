@@ -12,6 +12,7 @@ import { totalPanier } from '../src/lib/pricing.js';
 import { rateLimited, clientIp } from './_rateLimit.js';
 import { reservationTaille } from '../src/lib/precommande.js';
 import { envoyerPush, payloadCommande } from './_pushCommande.js';
+import { insererCommande, baisserStock } from './_ecritureServeur.js';
 
 const SOURCES_CONNUES = new Set(['Instagram', 'Facebook', 'TikTok', 'Google', 'WhatsApp', 'Direct']);
 
@@ -23,7 +24,7 @@ const SOURCES_CONNUES = new Set(['Instagram', 'Facebook', 'TikTok', 'Google', 'W
    la commande à partir des SEULES données dignes de confiance : les prix et
    stocks actuels des produits en base, jamais ceux fournis par le client. */
 async function recalculerLignes(url, key, lignes) {
-  const slugs = [...new Set((lignes || []).map(l => l.slug).filter(Boolean))];
+  const slugs = [...new Set((lignes || []).map(l => String(l.slug || '')).filter(s => /^[a-z0-9-]{1,120}$/i.test(s)))];
   if (!slugs.length) return { erreur: 'Panier vide.' };
 
   const [r, precommandes] = await Promise.all([fetch(
@@ -315,16 +316,7 @@ export default async function handler(req, res) {
   commande.recipient.geoPays = geo?.pays || undefined;
   commande.recipient.geoPrecise = !!villeGPS || undefined;
 
-  const r = await fetch(`${url}/rest/v1/orders`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      Prefer: 'return=minimal',
-    },
-    body: JSON.stringify(commande),
-  });
+  const r = await insererCommande(url, commande);
   if (!r.ok) {
     const texte = await r.text().catch(() => '');
     console.error('commande:', r.status, texte.slice(0, 300));
@@ -347,13 +339,7 @@ export default async function handler(req, res) {
   // jamais bloquant pour la cliente.
   apresReponse(envoyerPush(payloadCommande(commande)).catch(() => {}));
   await Promise.all([
-    ...serverLignes.map(l =>
-      fetch(`${url}/rest/v1/rpc/shop_decrement_stock`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ p_slug: l.slug, p_size: l.size || '', p_qty: l.qty || 1 }),
-      }).catch(() => {})
-    ),
+    ...serverLignes.map(l => baisserStock(url, l)),
     copie,
   ]);
 

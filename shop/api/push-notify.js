@@ -31,7 +31,11 @@ import { getUser } from './_auth.js';
 
 function secretValide(req) {
   const attendu = process.env.PUSH_NOTIFY_SECRET;
-  if (!attendu) return true; // pas encore configuré — voir commentaire ci-dessus
+  // Sans secret configuré, la route refuse tout : les commandes du site
+  // envoient désormais leur notification directement (api/commande.js), le
+  // webhook Supabase n'est plus indispensable — mieux vaut fermé qu'ouvert à
+  // n'importe qui (texte de notification choisi par l'attaquant).
+  if (!attendu) return false;
   const recu = req.headers['x-webhook-secret'];
   if (!recu || recu.length !== attendu.length) return false;
   try {

@@ -5,7 +5,6 @@
  *
  * Le produit du site est retrouvé par son NOM (« Ensemble Sport Noir »,
  * « Ensemble Sporte Rose » = « Ensemble Sport Rose ») et sa taille. */
-import { createClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
 export const normNom = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -27,13 +26,9 @@ export function lignesARetirer(order, produitsBoutique) {
   return { aRetirer, introuvables };
 }
 
-/* Même voie que la boutique (fonction shop_decrement_stock, ouverte au rôle
-   « visiteur ») : un client sans session, pour ne dépendre d'aucun droit de
-   l'utilisateur connecté. */
-let anonyme = null;
-const clientAnonyme = () => (anonyme ||= createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false, storageKey: 'victoury-stock-boutique' },
-}));
+/* Même fonction que la boutique (shop_decrement_stock), appelée avec la
+   session de l'utilisateur connecté : elle n'est plus ouverte au public
+   (anon), qui pouvait vider ou gonfler le stock (voir sql/securite_2026_12.sql). */
 
 /** Retire du stock du site les pièces d'une ou plusieurs commandes manuelles. */
 export async function retirerDuStockBoutique(orders) {
@@ -46,7 +41,7 @@ export async function retirerDuStockBoutique(orders) {
     const r = lignesARetirer(o, produits);
     introuvables.push(...r.introuvables);
     for (const l of r.aRetirer) {
-      const { error: e } = await clientAnonyme().rpc('shop_decrement_stock', { p_slug: l.slug, p_size: l.size, p_qty: l.qty });
+      const { error: e } = await supabase.rpc('shop_decrement_stock', { p_slug: l.slug, p_size: l.size, p_qty: l.qty });
       if (!e) retirees += l.qty;
     }
   }
