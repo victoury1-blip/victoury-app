@@ -1043,16 +1043,18 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
   return (
     <div className="flex flex-col h-full">
       {/* Header with tabs */}
-      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3 pl-16 sm:pl-6 flex items-center flex-wrap gap-x-3 gap-y-2">
-        <span className="font-bold text-gray-700 text-base">{showArchived ? 'Archives' : 'Liste des colis'}</span>
-        <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold">{colis.length}</span>
+      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-2 sm:py-3 pl-16 sm:pl-6 flex items-center flex-wrap gap-x-2 sm:gap-x-3 gap-y-1.5 sm:gap-y-2">
+        <span className="font-bold text-gray-700 text-sm sm:text-base whitespace-nowrap">{showArchived ? 'Archives' : 'Liste des colis'}</span>
+        <span className="text-[11px] sm:text-xs bg-blue-100 text-blue-700 px-1.5 sm:px-2 py-0.5 rounded-full font-semibold">{colis.length}</span>
         {(showArchived || archivedCount > 0) && (
           <button
             onClick={() => { setShowArchived(v => !v); setPgPage(1); }}
-            className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border transition ${showArchived ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}
+            className={`flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-semibold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg border transition whitespace-nowrap ${showArchived ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}
             title="Commandes livrées de plus de 45 jours"
           >
-            📦 {showArchived ? 'Retour aux colis actifs' : `Archives (${archivedCount})`}
+            📦 {showArchived
+              ? <><span className="sm:hidden">Retour</span><span className="hidden sm:inline">Retour aux colis actifs</span></>
+              : <><span className="sm:hidden">{archivedCount}</span><span className="hidden sm:inline">Archives ({archivedCount})</span></>}
           </button>
         )}
         {/* Recherche en pleine largeur sur mobile : partagée avec les six boutons
@@ -1063,9 +1065,9 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
             <input
               value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher une commande..."
-              className="w-full min-w-0 pl-3 pr-3 py-2 border border-gray-300 rounded-l-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+              className="w-full min-w-0 pl-3 pr-3 py-1.5 sm:py-2 border border-gray-300 rounded-l-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
             />
-            <button className="px-3 py-2 shrink-0 bg-blue-600 text-white rounded-r-md hover:bg-blue-700 transition">
+            <button className="px-3 py-1.5 sm:py-2 shrink-0 bg-blue-600 text-white rounded-r-md hover:bg-blue-700 transition">
               <Search size={16} />
             </button>
           </div>
