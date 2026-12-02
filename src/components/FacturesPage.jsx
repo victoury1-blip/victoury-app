@@ -473,6 +473,9 @@ function NewFactureModal({ orders, onClose, onCreated }) {
   const [creating, setCreating] = useState(false);
   const [livreur, setLivreur] = useState('');
   const [fraisDefault, setFraisDefault] = useState(0);
+  // Date de la facture (AAAA-MM-JJ) : '' = proposée automatiquement d'après
+  // le mois d'entrée des commandes choisies (voir dateProposee).
+  const [dateFact, setDateFact] = useState('');
   const [selected, setSelected] = useState({});
   const [fraisCache, setFraisCache] = useState({});
   const [livreursList, setLivreursList] = useState([]);
@@ -586,6 +589,26 @@ function NewFactureModal({ orders, onClose, onCreated }) {
   const totalFrais = selOrders.reduce((s, o) => s + (selected[o.id] || 0), 0);
   const totalNet = totalLivre - totalFrais;
 
+  /* Une facture faite le 2 décembre pour des colis entrés en novembre doit
+     compter en NOVEMBRE (regroupement par mois, rapport de profit) : on
+     propose le dernier jour du mois où la majorité des commandes sont
+     entrées, s'il est antérieur au mois en cours. Modifiable. */
+  const aujourdhui = fmtDate(new Date()).slice(0, 10); // jj/mm/aaaa
+  const isoAujourdhui = `${aujourdhui.slice(6, 10)}-${aujourdhui.slice(3, 5)}-${aujourdhui.slice(0, 2)}`;
+  const dateProposee = (() => {
+    const compte = new Map();
+    for (const o of selOrders) {
+      const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(o.dateAdded || '');
+      if (m) compte.set(`${m[3]}-${m[2]}`, (compte.get(`${m[3]}-${m[2]}`) || 0) + 1);
+    }
+    const mois = [...compte.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (!mois || mois >= isoAujourdhui.slice(0, 7)) return isoAujourdhui;
+    const [a, mm] = mois.split('-').map(Number);
+    const dernier = new Date(a, mm, 0).getDate();
+    return `${mois}-${String(dernier).padStart(2, '0')}`;
+  })();
+  const dateChoisie = dateFact || dateProposee;
+
   async function create() {
     if (!selOrders.length || creating) return;
     setCreating(true);
@@ -595,7 +618,10 @@ function NewFactureModal({ orders, onClose, onCreated }) {
       // sinon un toggle/suppression en affecterait plusieurs.
       id: `${ref}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
       ref,
-      dateCreation: nowTs(),
+      // Aujourd'hui : l'heure réelle. Autre jour (mois des commandes) : 23:59.
+      dateCreation: dateChoisie === isoAujourdhui
+        ? nowTs()
+        : `${dateChoisie.slice(8, 10)}/${dateChoisie.slice(5, 7)}/${dateChoisie.slice(0, 4)} 23:59`,
       datePaiement: null,
       statut: 'en_attente',
       livreur: livreur || 'Manuel',
@@ -649,6 +675,16 @@ function NewFactureModal({ orders, onClose, onCreated }) {
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-1">Frais livraison par défaut (DH)</label>
               <input type="number" value={fraisDefault} onChange={e => setFraisDefault(Number(e.target.value))} className={ic} />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Date de la facture (mois où elle compte)</label>
+              <input type="date" value={dateChoisie} max={isoAujourdhui} onChange={e => setDateFact(e.target.value)} className={ic} />
+              {dateChoisie !== isoAujourdhui && (
+                <p className="mt-1 text-[11px] text-blue-700">
+                  📅 Comptée dans le mois des commandes ({dateChoisie.slice(5, 7)}/{dateChoisie.slice(0, 4)}), pas aujourd'hui.
+                  {!dateFact && ' Proposée automatiquement — modifiable.'}
+                </p>
+              )}
             </div>
           </div>
 
