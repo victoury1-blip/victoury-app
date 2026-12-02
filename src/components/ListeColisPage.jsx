@@ -566,6 +566,9 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
   const [livreurOpen, setLivreurOpen] = useState(false);
   const livreurRef = useRef(null);
   const [whatsappPopup, setWhatsappPopup] = useState(null);
+  // Après ouverture de WhatsApp : on DEMANDE si le message est parti (numéro
+  // sans WhatsApp, envoi abandonné…) au lieu de le marquer « Envoyé » d'office.
+  const [confirmEnvoi, setConfirmEnvoi] = useState(null); // { orderId, name, phone, msg }
   const [sentLivreurInfo, setSentLivreurInfo] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem('victoury_sent_livreur') || '[]')); } catch { return new Set(); }
   });
@@ -725,6 +728,15 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
 
   // La persistance est faite HORS de l'updater (qui doit rester pur) : sinon
   // l'écriture cloud peut partir deux fois et se télescoper avec elle-même.
+  function unmarkLivreurSent(orderId) {
+    if (!sentLivreurInfo.has(orderId)) return;
+    const next = new Set(sentLivreurInfo);
+    next.delete(orderId);
+    localStorage.setItem('victoury_sent_livreur', JSON.stringify([...next]));
+    cloudSet('victoury_sent_livreur', [...next]);
+    setSentLivreurInfo(next);
+  }
+
   function markLivreurSent(orderId) {
     const next = new Set(sentLivreurInfo);
     if (next.has(orderId)) return;
@@ -1746,6 +1758,22 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
       )}
 
       {/* WhatsApp Notification Popup */}
+      {confirmEnvoi && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3">
+            <p className="font-bold text-gray-800 text-sm">Le message est bien parti ?</p>
+            <p className="text-xs text-gray-500">{confirmEnvoi.name} — {confirmEnvoi.orderId}</p>
+            <button onClick={() => { markLivreurSent(confirmEnvoi.orderId); setConfirmEnvoi(null); }}
+              className="w-full px-4 py-2.5 bg-green-600 text-white rounded-lg text-sm font-bold">✓ Oui, envoyé</button>
+            <a href={`sms:+${confirmEnvoi.phone}?body=${encodeURIComponent(confirmEnvoi.msg)}`}
+              onClick={() => { markLivreurSent(confirmEnvoi.orderId); setConfirmEnvoi(null); }}
+              className="block text-center w-full px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-bold">📱 Pas de WhatsApp → envoyer par SMS</a>
+            <button onClick={() => { unmarkLivreurSent(confirmEnvoi.orderId); setConfirmEnvoi(null); }}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-600">✗ Non, pas envoyé</button>
+          </div>
+        </div>
+      )}
+
       {whatsappPopup && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" onKeyDown={e => { if (e.key === 'Escape') setWhatsappPopup(null); }}>
           <div className="bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden">
@@ -1780,7 +1808,7 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                     else if (d.startsWith('0')) d = '212' + d.slice(1);
                     else if (d.length === 9) d = '212' + d;
                     window.open(`https://wa.me/${d}?text=${encodeURIComponent(whatsappPopup.msg)}`, '_blank', 'noopener');
-                    if (whatsappPopup.markSent) markLivreurSent(whatsappPopup.orderId);
+                    if (whatsappPopup.markSent) setConfirmEnvoi({ orderId: whatsappPopup.orderId, name: whatsappPopup.name, phone: d, msg: whatsappPopup.msg });
                     setWhatsappPopup(null);
                   }}
                   className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-bold hover:bg-green-700 flex items-center justify-center gap-2"
