@@ -55,18 +55,26 @@ export default async function handler(req, res) {
   if (!cfg) return res.status(503).json({ error: 'Ozon non configuré' });
   const base = `https://api.ozonexpress.ma/customers/${encodeURIComponent(cfg.customerId)}/${encodeURIComponent(cfg.apiKey)}`;
 
+  // En-têtes de navigateur : certains pare-feu renvoient 403 à une requête
+  // serveur « nue » (sans User-Agent), alors que le navigateur passait.
+  const entetes = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    Accept: 'application/json, text/plain, */*',
+    Origin: 'https://app.victoury-maroc.com',
+    Referer: 'https://app.victoury-maroc.com/',
+  };
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), 15000);
   try {
     let r;
     if (ACTIONS_GET.has(action)) {
-      r = await fetch(`${base}/${action}`, { signal: ac.signal });
+      r = await fetch(`${base}/${action}`, { headers: entetes, signal: ac.signal });
     } else {
       const form = new FormData();
       for (const [k, v] of Object.entries(fields && typeof fields === 'object' ? fields : {})) {
         if (v !== undefined && v !== null) form.append(String(k).slice(0, 60), String(v).slice(0, 5000));
       }
-      r = await fetch(`${base}/${action}`, { method: 'POST', body: form, signal: ac.signal });
+      r = await fetch(`${base}/${action}`, { method: 'POST', body: form, headers: entetes, signal: ac.signal });
     }
     const texte = await r.text();
     res.status(r.status).setHeader('Content-Type', r.headers.get('content-type') || 'application/json');

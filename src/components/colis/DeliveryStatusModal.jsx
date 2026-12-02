@@ -62,8 +62,10 @@ export default function DeliveryStatusModal({ order, onClose, onSave }) {
           const trackJson = trackRes.ok ? await trackRes.json().catch(() => null) : null;
           const infoJson = infoRes.ok ? await infoRes.json().catch(() => null) : null;
           if (!trackRes.ok) {
-            const e = await trackRes.json().catch(() => ({}));
-            setRaisonEchec(`Serveur ${trackRes.status}${e?.error ? ` — ${e.error}` : ''}`);
+            const brut = await trackRes.text().catch(() => '');
+            let detail = '';
+            try { const e = JSON.parse(brut); detail = e?.error || e?.MESSAGE || e?.TRACKING?.MESSAGE || ''; } catch { detail = brut.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); }
+            setRaisonEchec(`Serveur ${trackRes.status}${detail ? ` — ${detail}` : ''}`);
           } else {
             const t = trackJson?.TRACKING || trackJson || {};
             if (String(t.RESULT || '').toUpperCase() === 'ERROR') setRaisonEchec(`Ozon : ${t.MESSAGE || 'erreur'}`);
