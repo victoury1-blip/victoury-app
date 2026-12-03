@@ -117,8 +117,5 @@
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
-  ],
-  "regions": [
-    "cdg1"
   ]
 }
