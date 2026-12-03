@@ -579,7 +579,21 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
   const [whatsappPopup, setWhatsappPopup] = useState(null);
   // Après ouverture de WhatsApp : on DEMANDE si le message est parti (numéro
   // sans WhatsApp, envoi abandonné…) au lieu de le marquer « Envoyé » d'office.
-  const [confirmEnvoi, setConfirmEnvoi] = useState(null); // { orderId, name, phone, msg }
+  // Gardée aussi en mémoire de l'appareil : si le téléphone recharge
+  // l'application pendant qu'on est sur WhatsApp, la question revient au retour.
+  const [confirmEnvoi, setConfirmEnvoiState] = useState(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('victoury_envoi_a_confirmer') || 'null');
+      return v && Date.now() - (v.at || 0) < 3 * 3600_000 ? v : null;
+    } catch { return null; }
+  }); // { orderId, name, phone, msg, at }
+  const setConfirmEnvoi = (v) => {
+    try {
+      if (v) localStorage.setItem('victoury_envoi_a_confirmer', JSON.stringify({ ...v, at: Date.now() }));
+      else localStorage.removeItem('victoury_envoi_a_confirmer');
+    } catch { /* quota */ }
+    setConfirmEnvoiState(v);
+  };
   const [sentLivreurInfo, setSentLivreurInfo] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem('victoury_sent_livreur') || '[]')); } catch { return new Set(); }
   });
@@ -1850,7 +1864,12 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                     else if (d.startsWith('0')) d = '212' + d.slice(1);
                     else if (d.length === 9) d = '212' + d;
                     window.open(`https://wa.me/${d}?text=${encodeURIComponent(whatsappPopup.msg)}`, '_blank', 'noopener');
-                    if (whatsappPopup.markSent) setConfirmEnvoi({ orderId: whatsappPopup.orderId, name: whatsappPopup.name, phone: d, msg: whatsappPopup.msg });
+                    // Marqué « Envoyé » tout de suite (cas normal), puis question au
+                    // retour pour corriger si le message n'est pas parti.
+                    if (whatsappPopup.markSent) {
+                      markLivreurSent(whatsappPopup.orderId);
+                      setConfirmEnvoi({ orderId: whatsappPopup.orderId, name: whatsappPopup.name, phone: d, msg: whatsappPopup.msg });
+                    }
                     setWhatsappPopup(null);
                   }}
                   className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-bold hover:bg-green-700 flex items-center justify-center gap-2"
