@@ -39,7 +39,15 @@ export default function ColisDangerPage({ orders, setOrders }) {
   const [suivi, setSuivi] = useState(null);
 
   useEffect(() => {
-    cloudGet(CLE).then(r => { if (r && typeof r === 'object') setTraites(prev => ({ ...prev, ...r })); }).catch(() => {});
+    cloudGet(CLE).then(r => {
+      if (!r || typeof r !== 'object') return;
+      setTraites(prev => {
+        const fusion = { ...prev, ...r };
+        try { localStorage.setItem(CLE, JSON.stringify(fusion)); } catch { /* quota */ }
+        window.dispatchEvent(new Event('colis-danger:maj'));
+        return fusion;
+      });
+    }).catch(() => {});
   }, []);
 
   function basculerTraite(o) {
@@ -48,6 +56,8 @@ export default function ColisDangerPage({ orders, setOrders }) {
     setTraites(next);
     try { localStorage.setItem(CLE, JSON.stringify(next)); } catch { /* quota */ }
     cloudSet(CLE, next);
+    // Le compteur du menu se met à jour tout de suite.
+    window.dispatchEvent(new Event('colis-danger:maj'));
   }
 
   const enDanger = useMemo(() => (orders || [])

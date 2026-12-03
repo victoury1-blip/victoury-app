@@ -305,11 +305,28 @@ export default function Sidebar({ orders = [], session }) {
   }, [orders]);
 
   // Colis en danger pas encore traités (badge du menu, voir ColisDangerPage).
+  // Recalculé aussi quand un colis est marqué « Traité » (avant, le badge
+  // restait sur l'ancien nombre jusqu'au prochain changement de commande).
+  const [majTraites, setMajTraites] = React.useState(0);
+  React.useEffect(() => {
+    const maj = () => setMajTraites(n => n + 1);
+    window.addEventListener('colis-danger:maj', maj);
+    window.addEventListener('storage', maj);
+    import('../lib/cloudSettings').then(({ cloudGet }) => cloudGet('victoury_colis_danger_traites')).then(r => {
+      if (!r || typeof r !== 'object') return;
+      try {
+        const local = JSON.parse(localStorage.getItem('victoury_colis_danger_traites') || '{}');
+        localStorage.setItem('victoury_colis_danger_traites', JSON.stringify({ ...local, ...r }));
+      } catch { /* quota */ }
+      maj();
+    }).catch(() => {});
+    return () => { window.removeEventListener('colis-danger:maj', maj); window.removeEventListener('storage', maj); };
+  }, []);
   const colisDanger = React.useMemo(() => {
     let traites = {};
     try { traites = JSON.parse(localStorage.getItem('victoury_colis_danger_traites') || '{}'); } catch { /* vide */ }
     return (orders || []).filter(o => risqueColis(o) && !dejaTraite(o, traites)).length;
-  }, [orders]);
+  }, [orders, majTraites]);
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
 
