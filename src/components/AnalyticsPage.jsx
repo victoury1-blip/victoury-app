@@ -37,15 +37,62 @@ function orderRefDate(o) {
   return parseDate(o?.dateAdded);
 }
 
+const DOUX = {
+  'bg-blue-500': 'bg-sky-50 text-sky-600',
+  'bg-emerald-500': 'bg-emerald-50 text-emerald-600',
+  'bg-green-500': 'bg-teal-50 text-teal-600',
+  'bg-red-500': 'bg-rose-50 text-rose-500',
+};
 function KpiCard({ icon: Icon, value, label, color }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm p-5 flex items-center gap-4">
-      <div className={`p-3 rounded-lg ${color}`}>
-        <Icon size={22} className="text-white" />
+    <div className="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-5 flex items-center gap-3 min-w-0">
+      <div className={`p-2.5 rounded-xl shrink-0 ${DOUX[color] || 'bg-slate-50 text-slate-500'}`}>
+        <Icon size={20} />
       </div>
-      <div>
-        <div className="text-2xl font-bold text-gray-800">{value}</div>
-        <div className="text-sm text-gray-500">{label}</div>
+      <div className="min-w-0">
+        <div className="text-lg sm:text-2xl font-bold text-slate-700 leading-tight break-words">{value}</div>
+        <div className="text-xs sm:text-sm text-slate-400 leading-snug">{label}</div>
+      </div>
+    </div>
+  );
+}
+
+/* Ligne de classement lisible sur téléphone : nom, nombre, petite barre de
+   part, et taux de livraison en pastille douce. */
+function LigneClassement({ nom, total, max, livre, taux }) {
+  const couleurTaux = taux == null ? 'bg-slate-100 text-slate-400'
+    : taux >= 75 ? 'bg-emerald-50 text-emerald-600'
+    : taux >= 55 ? 'bg-amber-50 text-amber-600' : 'bg-rose-50 text-rose-500';
+  return (
+    <div className="py-2.5">
+      <div className="flex items-center gap-2">
+        <span className="flex-1 min-w-0 truncate text-sm font-medium text-slate-700">{nom}</span>
+        <span className="text-sm font-semibold text-slate-600 tabular-nums">{total}</span>
+        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full w-14 text-center ${couleurTaux}`}>
+          {taux == null ? '—' : `${taux}%`}
+        </span>
+      </div>
+      <div className="mt-1.5 flex items-center gap-2">
+        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div className="h-full bg-sky-300 rounded-full" style={{ width: `${max ? Math.max(4, (total / max) * 100) : 0}%` }} />
+        </div>
+        <span className="text-[11px] text-slate-400 w-[4.5rem] text-right">{livre} livrée{livre > 1 ? 's' : ''}</span>
+      </div>
+    </div>
+  );
+}
+
+function CarteClassement({ titre, sousTitre, lignes, cle }) {
+  const max = Math.max(...lignes.map(l => l.total), 0);
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5">
+      <h2 className="text-base font-semibold text-slate-700">{titre}</h2>
+      {sousTitre && <p className="text-xs text-slate-400 mt-0.5">{sousTitre}</p>}
+      <div className="flex items-center gap-2 mt-3 pb-1 border-b border-slate-100 text-[11px] uppercase tracking-wide text-slate-400">
+        <span className="flex-1">{cle}</span><span>Cmd</span><span className="w-14 text-center">Taux</span>
+      </div>
+      <div className="divide-y divide-slate-50">
+        {lignes.map(l => <LigneClassement key={l.nom} max={max} {...l} />)}
       </div>
     </div>
   );
@@ -271,28 +318,26 @@ export default function AnalyticsPage({ orders = [] }) {
   const periodLabels = { 7: '7 jours', 30: '30 jours', 90: '90 jours' };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-gray-800">Analytiques</h1>
-        <div className="flex gap-2 flex-wrap">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 bg-slate-50/60 min-h-full">
+      <div className="space-y-3 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3 pl-14 sm:pl-0">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-700">Statistiques</h1>
+        <div className="flex gap-2 flex-wrap items-center">
           <input value={produitFiltre} onChange={e => setProduitFiltre(e.target.value)}
             placeholder="Produit (ex. hijab)…"
-            className="px-3 py-2 rounded-lg text-sm border border-gray-200 bg-white w-44" />
-          {periods.map(p => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                period === p ? 'bg-blue-500 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              {periodLabels[p]}
-            </button>
-          ))}
+            className="w-full sm:w-44 px-3 py-2 rounded-xl text-sm border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-sky-200" />
+          <div className="flex bg-slate-100 rounded-xl p-1">
+            {periods.map(p => (
+              <button key={p} onClick={() => setPeriod(p)}
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                  period === p ? 'bg-white text-sky-600 shadow-sm' : 'text-slate-500'}`}>
+                {periodLabels[p]}
+              </button>
+            ))}
+          </div>
           <button
             onClick={exportExcel}
             disabled={filtered.length === 0}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100 disabled:opacity-40 transition-colors"
           >
             <Download size={15} />
             Excel
@@ -300,14 +345,14 @@ export default function AnalyticsPage({ orders = [] }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <KpiCard icon={ShoppingCart} value={kpis.total} label="Total commandes" color="bg-blue-500" />
         <KpiCard icon={DollarSign} value={`${kpis.ca.toLocaleString('fr-MA')} MAD`} label="Chiffre d'affaires (livré)" color="bg-emerald-500" />
         <KpiCard icon={TrendingUp} value={`${kpis.tauxLiv}%`} label="Taux de livraison" color="bg-green-500" />
         <KpiCard icon={TrendingDown} value={`${kpis.tauxRef}%`} label="Taux de refus" color="bg-red-500" />
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-5">
+      <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5">
         <h2 className="text-base font-semibold text-gray-700 mb-4">Commandes par jour</h2>
         {dailyData.length > 0 ? (
           <ResponsiveContainer width="100%" height={220}>
@@ -324,7 +369,7 @@ export default function AnalyticsPage({ orders = [] }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5">
           <h2 className="text-base font-semibold text-gray-700 mb-4">Répartition des statuts</h2>
           {statusData.length > 0 ? (
             <div className="flex items-center gap-4">
@@ -353,7 +398,7 @@ export default function AnalyticsPage({ orders = [] }) {
           )}
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5">
           <h2 className="text-base font-semibold text-gray-700 mb-4">Top villes</h2>
           {cityData.length > 0 ? (
             <ResponsiveContainer width="100%" height={210}>
@@ -373,63 +418,24 @@ export default function AnalyticsPage({ orders = [] }) {
       <MoroccoMap orders={filtered} />
 
       {sourcesDetail.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
-          <h2 className="text-base font-semibold text-gray-700 mb-3">
-            Sources {produitFiltre.trim() ? <>— « {produitFiltre.trim()} »</> : ''} ({filtered.length} commandes)
-          </h2>
-          <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-500 text-xs">
-                <tr><th className="text-left px-3 py-2">Source</th><th className="px-3 py-2">Commandes</th><th className="px-3 py-2">%</th><th className="px-3 py-2">Livrées</th><th className="px-3 py-2">Taux</th></tr>
-              </thead>
-              <tbody>
-                {sourcesDetail.map((r, i) => (
-                  <tr key={r.source} className={i % 2 ? 'bg-gray-50' : 'bg-white'}>
-                    <td className="px-3 py-2 font-medium text-gray-800">{r.source}</td>
-                    <td className="px-3 py-2 text-center">{r.total}</td>
-                    <td className="px-3 py-2 text-center text-gray-500">{Math.round((r.total / filtered.length) * 100)}%</td>
-                    <td className="px-3 py-2 text-center text-green-700">{r.livre}</td>
-                    <td className={`px-3 py-2 text-center font-semibold ${r.taux == null ? 'text-gray-300' : r.taux >= 75 ? 'text-green-700' : r.taux >= 55 ? 'text-amber-600' : 'text-red-600'}`}>
-                      {r.taux == null ? '—' : `${r.taux}%`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <CarteClassement
+          titre={`D'où viennent les commandes${produitFiltre.trim() ? ` — ${produitFiltre.trim()}` : ''}`}
+          sousTitre={`${filtered.length} commandes · Taux = livrées ÷ (livrées + perdues)`}
+          cle="Source"
+          lignes={sourcesDetail.map(r => ({ nom: r.source, total: r.total, livre: r.livre, taux: r.taux }))}
+        />
       )}
 
       {villesDetail.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
-          <h2 className="text-base font-semibold text-gray-700 mb-1">
-            Villes {produitFiltre.trim() ? <>— « {produitFiltre.trim()} »</> : ''} ({filtered.length} commandes)
-          </h2>
-          <p className="text-xs text-gray-400 mb-3">Taux = livrées ÷ (livrées + refusées/annulées). Les villes à fort taux sont les meilleures à cibler en pub.</p>
-          <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-500 text-xs">
-                <tr><th className="text-left px-3 py-2">Ville</th><th className="px-3 py-2">Commandes</th><th className="px-3 py-2">Livrées</th><th className="px-3 py-2">Perdues</th><th className="px-3 py-2">Taux</th></tr>
-              </thead>
-              <tbody>
-                {villesDetail.map((r, i) => (
-                  <tr key={r.ville} className={i % 2 ? 'bg-gray-50' : 'bg-white'}>
-                    <td className="px-3 py-2 font-medium text-gray-800">{r.ville}</td>
-                    <td className="px-3 py-2 text-center">{r.total}</td>
-                    <td className="px-3 py-2 text-center text-green-700">{r.livre}</td>
-                    <td className="px-3 py-2 text-center text-red-600">{r.perdu}</td>
-                    <td className={`px-3 py-2 text-center font-semibold ${r.taux == null ? 'text-gray-300' : r.taux >= 75 ? 'text-green-700' : r.taux >= 55 ? 'text-amber-600' : 'text-red-600'}`}>
-                      {r.taux == null ? '—' : `${r.taux}%`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <CarteClassement
+          titre={`Villes${produitFiltre.trim() ? ` — ${produitFiltre.trim()}` : ''}`}
+          sousTitre="Les villes en vert livrent bien : les meilleures à cibler en pub."
+          cle="Ville"
+          lignes={villesDetail.map(r => ({ nom: r.ville, total: r.total, livre: r.livre, taux: r.taux }))}
+        />
       )}
 
-      <div className="bg-white rounded-xl shadow-sm p-5">
+      <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5">
         <h2 className="text-base font-semibold text-gray-700 mb-4">Top produits</h2>
         {productData.length > 0 ? (
           <ResponsiveContainer width="100%" height={200}>
