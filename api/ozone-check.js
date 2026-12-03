@@ -193,6 +193,82 @@ function lire(html, phone) {
   return { exists, delivered, returned, total: delivered + returned, source: 'ozone' };
 }
 
+/* ── Nouveau tableau de bord Ozon (dashboard.ozonexpress.ma, décembre 2026) ──
+ * Connexion : POST api-client.ozonexpress.ma/auth/login (JSON) → jeton + cookie.
+ * Recherche : GET  api-client.ozonexpress.ma/blacklist/check?phone=…
+ *   → { status: 'success', data: { blacklist: { message, delivered, returned… } } } */
+const API2 = 'https://api-client.ozonexpress.ma';
+const ORIGINE2 = 'https://dashboard.ozonexpress.ma';
+let session2 = null; // { token, cookies, at }
+
+function trouverJeton(obj, prof = 0) {
+  if (!obj || typeof obj !== 'object' || prof > 4) return '';
+  for (const [k, v] of Object.entries(obj)) {
+    if (typeof v === 'string' && v.length >= 16 && /^(token|access_?token|auth_?token|api_?token|jwt|bearer)$/i.test(k)) return v;
+  }
+  for (const v of Object.values(obj)) {
+    const t = trouverJeton(v, prof + 1);
+    if (t) return t;
+  }
+  return '';
+}
+
+function entetes2(sess) {
+  const h = { 'User-Agent': UA, Accept: 'application/json', Origin: ORIGINE2, Referer: `${ORIGINE2}/` };
+  if (sess?.token) { h.Authorization = `Bearer ${sess.token}`; h['Auth-Token'] = sess.token; }
+  if (sess?.cookies?.length) h.Cookie = sess.cookies.join('; ');
+  return h;
+}
+
+async function seConnecter2(EMAIL, PASS) {
+  // Noms de champs possibles : on essaie les plus courants, une fois chacun.
+  for (const corps of [{ email: EMAIL, password: PASS }, { login: EMAIL, password: PASS }]) {
+    const r = await fetch(`${API2}/auth/login`, {
+      method: 'POST',
+      headers: { ...entetes2(null), 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+    });
+    const cookies = extractCookies(r);
+    const json = await r.json().catch(() => null);
+    const token = trouverJeton(json);
+    if (r.ok && (token || cookies.length) && String(json?.status || 'success') !== 'error') {
+      return { token, cookies, at: Date.now() };
+    }
+  }
+  return null;
+}
+
+async function chercher2(sess, phone) {
+  const r = await fetch(`${API2}/blacklist/check?phone=${encodeURIComponent(phone)}`, { headers: entetes2(sess) });
+  if (r.status === 401 || r.status === 403) return { expiree: true };
+  const json = await r.json().catch(() => null);
+  if (!json || json.status !== 'success' || !json.data) return { expiree: !json?.meta?.auth };
+  const b = json.data.blacklist || {};
+  const msg = String(b.message || '');
+  const n = (v, re) => (Number.isFinite(Number(v)) ? Number(v) : (parseInt((msg.match(re) || [])[1], 10) || 0));
+  const delivered = n(b.delivered, /Livr[ée]*\s*:?\s*(\d+)/i);
+  const returned = n(b.returned ?? b.retourned ?? b.returns, /Retourn[ée]*\s*:?\s*(\d+)/i);
+  const exists = delivered > 0 || returned > 0 || /existe/i.test(msg);
+  return { data: { exists, delivered, returned, total: delivered + returned, source: 'ozone', message: msg } };
+}
+
+async function verifierNouveauSite(EMAIL, PASS, phone) {
+  let neuve = false;
+  if (!session2 || Date.now() - session2.at > DUREE_SESSION) {
+    session2 = await seConnecter2(EMAIL, PASS);
+    if (!session2) return null;
+    neuve = true;
+  }
+  let r = await chercher2(session2, phone);
+  if (r.expiree && !neuve) {
+    session2 = await seConnecter2(EMAIL, PASS);
+    if (!session2) return null;
+    r = await chercher2(session2, phone);
+  }
+  if (r.expiree) { session2 = null; return null; }
+  return r.data;
+}
+
 export default async function handler(req, res) {
   if (!(await isAuthenticated(req))) return res.status(401).json({ error: 'Non autorisé' });
 
@@ -214,6 +290,15 @@ export default async function handler(req, res) {
 
   const deja = resultats.get(phone);
   if (deja && Date.now() - deja.at < DUREE_RESULTAT) return res.json(deja.data);
+
+  // Nouveau site d'Ozon d'abord ; l'ancien (client.ozoneexpress.ma) en secours.
+  try {
+    const data2 = await verifierNouveauSite(EMAIL, PASS, phone);
+    if (data2) {
+      resultats.set(phone, { data: data2, at: Date.now() });
+      return res.json(data2);
+    }
+  } catch { session2 = null; }
 
   try {
     let neuve = false;
