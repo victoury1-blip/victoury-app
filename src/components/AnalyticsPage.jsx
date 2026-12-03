@@ -74,6 +74,23 @@ export default function AnalyticsPage({ orders = [] }) {
     return orders.filter(o => { const d = orderRefDate(o); return d && d >= cutoff && contient(o); });
   }, [orders, cutoff, produitFiltre]);
 
+  /* Par source (Instagram, Facebook, TikTok… — notée par le site sur la
+     commande) : d'où viennent les commandes, et lesquelles sont livrées. */
+  const sourcesDetail = useMemo(() => {
+    const map = new Map();
+    for (const o of filtered) {
+      const src = o.recipient?.source || (String(o.id || '').startsWith('VS-') ? 'Site (inconnue)' : 'Manuel / WhatsApp');
+      const r = map.get(src) || { source: src, total: 0, livre: 0, perdu: 0 };
+      r.total++;
+      if (o.status === 'livre') r.livre++;
+      if (['refuse', 'annule', 'pas_rep_lv', 'injoignable'].includes(o.status)) r.perdu++;
+      map.set(src, r);
+    }
+    return [...map.values()]
+      .map(r => ({ ...r, taux: r.livre + r.perdu ? Math.round((r.livre / (r.livre + r.perdu)) * 100) : null }))
+      .sort((a, b) => b.total - a.total);
+  }, [filtered]);
+
   /* Par ville : commandes, livrées, refusées/annulées et taux de livraison —
      une ville qui commande beaucoup mais refuse beaucoup coûte plus qu'elle
      ne rapporte en publicité. */
@@ -354,6 +371,34 @@ export default function AnalyticsPage({ orders = [] }) {
       </div>
 
       <MoroccoMap orders={filtered} />
+
+      {sourcesDetail.length > 0 && (
+        <div className="bg-white rounded-xl shadow-sm p-5">
+          <h2 className="text-base font-semibold text-gray-700 mb-3">
+            Sources {produitFiltre.trim() ? <>— « {produitFiltre.trim()} »</> : ''} ({filtered.length} commandes)
+          </h2>
+          <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 text-gray-500 text-xs">
+                <tr><th className="text-left px-3 py-2">Source</th><th className="px-3 py-2">Commandes</th><th className="px-3 py-2">%</th><th className="px-3 py-2">Livrées</th><th className="px-3 py-2">Taux</th></tr>
+              </thead>
+              <tbody>
+                {sourcesDetail.map((r, i) => (
+                  <tr key={r.source} className={i % 2 ? 'bg-gray-50' : 'bg-white'}>
+                    <td className="px-3 py-2 font-medium text-gray-800">{r.source}</td>
+                    <td className="px-3 py-2 text-center">{r.total}</td>
+                    <td className="px-3 py-2 text-center text-gray-500">{Math.round((r.total / filtered.length) * 100)}%</td>
+                    <td className="px-3 py-2 text-center text-green-700">{r.livre}</td>
+                    <td className={`px-3 py-2 text-center font-semibold ${r.taux == null ? 'text-gray-300' : r.taux >= 75 ? 'text-green-700' : r.taux >= 55 ? 'text-amber-600' : 'text-red-600'}`}>
+                      {r.taux == null ? '—' : `${r.taux}%`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {villesDetail.length > 0 && (
         <div className="bg-white rounded-xl shadow-sm p-5">
