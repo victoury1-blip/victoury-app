@@ -505,13 +505,24 @@ const isCasa = (city) => {
   return ['casa','casablanca','كازا','كازابلانكا','الدارالبيضاء','الدار البيضاء','dar el beida','darelbeida'].some(k => c.includes(k.replace(/[\s\-]/g, '')));
 };
 
+const CLE_VUE = 'victoury_vue_liste_colis';
+
 export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteOrder, fetchDeletedOrders, restoreOrder, purgeOrder }) {
   const [tab] = useState('colis');
-  const [search, setSearch] = useState('');
+  /* Vue mémorisée (filtres, page, recherche, défilement) : quand le téléphone
+     ferme l'application en arrière-plan (WhatsApp ouvert, mémoire pleine),
+     on revient exactement où l'on était au lieu d'une liste remise à zéro. */
+  const vue = (() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(CLE_VUE) || 'null');
+      return v && Date.now() - (v.at || 0) < 6 * 3600_000 ? v : {};
+    } catch { return {}; }
+  })();
+  const [search, setSearch] = useState(vue.search || '');
   const debouncedSearch = useDebounce(search, 300);
-  const [pgPage, setPgPage] = useState(1);
-  const [pgPer, setPgPer] = useState(10);
-  const [showArchived, setShowArchived] = useState(false);
+  const [pgPage, setPgPage] = useState(vue.pgPage || 1);
+  const [pgPer, setPgPer] = useState(vue.pgPer || 10);
+  const [showArchived, setShowArchived] = useState(!!vue.showArchived);
   const [showTrash, setShowTrash] = useState(false);
   const [trashOrders, setTrashOrders] = useState([]);
   const [trashLoading, setTrashLoading] = useState(false);
@@ -585,8 +596,35 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
   }, []);
   const { statuses } = useStatuses();
   const emptyFilter = { livreur: '', ville: '', produit: '', dateFrom: '', dateTo: '', status: '', recu: '', info: '' };
-  const [filterForm, setFilterForm] = useState(emptyFilter);
-  const [appliedFilter, setAppliedFilter] = useState(emptyFilter);
+  const [filterForm, setFilterForm] = useState(() => ({ ...emptyFilter, ...(vue.filtre || {}) }));
+  const [appliedFilter, setAppliedFilter] = useState(() => ({ ...emptyFilter, ...(vue.filtre || {}) }));
+  const listeRef = useRef(null);
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLE_VUE, JSON.stringify({
+        search, pgPage, pgPer, showArchived, filtre: appliedFilter,
+        scroll: listeRef.current?.scrollTop || 0, at: Date.now(),
+      }));
+    } catch { /* quota */ }
+  }, [search, pgPage, pgPer, showArchived, appliedFilter]);
+  useEffect(() => {
+    const el = listeRef.current;
+    if (!el) return undefined;
+    if (vue.scroll) requestAnimationFrame(() => { el.scrollTop = vue.scroll; });
+    let t = null;
+    const onScroll = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        try {
+          const v = JSON.parse(localStorage.getItem(CLE_VUE) || '{}');
+          localStorage.setItem(CLE_VUE, JSON.stringify({ ...v, scroll: el.scrollTop, at: Date.now() }));
+        } catch { /* quota */ }
+      }, 300);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => { el.removeEventListener('scroll', onScroll); clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const isFilterActive = Object.values(appliedFilter).some(v => v !== '');
   function applyFilter() { setAppliedFilter({ ...filterForm }); setFilterOpen(false); }
   function resetFilter() { setFilterForm(emptyFilter); setAppliedFilter(emptyFilter); setLivreurOpen(false); }
@@ -596,6 +634,8 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
       if (e.detail?.path && e.detail.path !== '/liste-colis') return;
       setSearch(''); setFilterForm(emptyFilter); setAppliedFilter(emptyFilter);
       setPgPage(1); setSelected([]); setShowArchived(false);
+      try { localStorage.removeItem(CLE_VUE); } catch { /* ignore */ }
+      if (listeRef.current) listeRef.current.scrollTop = 0;
       window.scrollTo({ top: 0 });
     };
     window.addEventListener('route-reclick', onReclick);
@@ -1298,7 +1338,7 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
       })()}
 
       {/* Table */}
-      <div className="flex-1 overflow-auto px-4 pb-4">
+      <div ref={listeRef} className="flex-1 overflow-auto px-4 pb-4">
       <div className="border border-gray-200 rounded-xl overflow-x-auto shadow-sm">
         <table className="w-full text-sm table-fixed border-collapse min-w-[1180px]">
           <colgroup>
