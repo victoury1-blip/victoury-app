@@ -53,6 +53,9 @@ function KpiCard({ icon: Icon, value, label, color }) {
 
 export default function AnalyticsPage({ orders = [] }) {
   const [period, setPeriod] = useState(30);
+  // Filtre produit (ex. « hijab ») : toutes les stats ne portent plus que sur
+  // les commandes contenant ce produit — pour cibler une pub par ville.
+  const [produitFiltre, setProduitFiltre] = useState('');
 
   const cutoff = useMemo(() => {
     const d = new Date();
@@ -61,10 +64,36 @@ export default function AnalyticsPage({ orders = [] }) {
     return d;
   }, [period]);
 
-  const filtered = useMemo(
-    () => orders.filter(o => { const d = orderRefDate(o); return d && d >= cutoff; }),
-    [orders, cutoff]
-  );
+  const filtered = useMemo(() => {
+    const q = produitFiltre.trim().toLowerCase();
+    const contient = (o) => {
+      if (!q) return true;
+      const noms = [...(o.products || []).map(p => p?.name), o.product?.name].filter(Boolean).join(' ').toLowerCase();
+      return noms.includes(q);
+    };
+    return orders.filter(o => { const d = orderRefDate(o); return d && d >= cutoff && contient(o); });
+  }, [orders, cutoff, produitFiltre]);
+
+  /* Par ville : commandes, livrées, refusées/annulées et taux de livraison —
+     une ville qui commande beaucoup mais refuse beaucoup coûte plus qu'elle
+     ne rapporte en publicité. */
+  const villesDetail = useMemo(() => {
+    const map = new Map();
+    for (const o of filtered) {
+      const v = String(o.recipient?.city || '').trim();
+      if (!v) continue;
+      const cle = v.toLowerCase();
+      const r = map.get(cle) || { ville: v, total: 0, livre: 0, perdu: 0 };
+      r.total++;
+      if (o.status === 'livre') r.livre++;
+      if (['refuse', 'annule', 'pas_rep_lv', 'injoignable'].includes(o.status)) r.perdu++;
+      map.set(cle, r);
+    }
+    return [...map.values()]
+      .map(r => ({ ...r, taux: r.livre + r.perdu ? Math.round((r.livre / (r.livre + r.perdu)) * 100) : null }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 20);
+  }, [filtered]);
 
   const kpis = useMemo(() => {
     const total = filtered.length;
@@ -229,6 +258,9 @@ export default function AnalyticsPage({ orders = [] }) {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-bold text-gray-800">Analytiques</h1>
         <div className="flex gap-2 flex-wrap">
+          <input value={produitFiltre} onChange={e => setProduitFiltre(e.target.value)}
+            placeholder="Produit (ex. hijab)…"
+            className="px-3 py-2 rounded-lg text-sm border border-gray-200 bg-white w-44" />
           {periods.map(p => (
             <button
               key={p}
@@ -322,6 +354,35 @@ export default function AnalyticsPage({ orders = [] }) {
       </div>
 
       <MoroccoMap orders={filtered} />
+
+      {villesDetail.length > 0 && (
+        <div className="bg-white rounded-xl shadow-sm p-5">
+          <h2 className="text-base font-semibold text-gray-700 mb-1">
+            Villes {produitFiltre.trim() ? <>— « {produitFiltre.trim()} »</> : ''} ({filtered.length} commandes)
+          </h2>
+          <p className="text-xs text-gray-400 mb-3">Taux = livrées ÷ (livrées + refusées/annulées). Les villes à fort taux sont les meilleures à cibler en pub.</p>
+          <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 text-gray-500 text-xs">
+                <tr><th className="text-left px-3 py-2">Ville</th><th className="px-3 py-2">Commandes</th><th className="px-3 py-2">Livrées</th><th className="px-3 py-2">Perdues</th><th className="px-3 py-2">Taux</th></tr>
+              </thead>
+              <tbody>
+                {villesDetail.map((r, i) => (
+                  <tr key={r.ville} className={i % 2 ? 'bg-gray-50' : 'bg-white'}>
+                    <td className="px-3 py-2 font-medium text-gray-800">{r.ville}</td>
+                    <td className="px-3 py-2 text-center">{r.total}</td>
+                    <td className="px-3 py-2 text-center text-green-700">{r.livre}</td>
+                    <td className="px-3 py-2 text-center text-red-600">{r.perdu}</td>
+                    <td className={`px-3 py-2 text-center font-semibold ${r.taux == null ? 'text-gray-300' : r.taux >= 75 ? 'text-green-700' : r.taux >= 55 ? 'text-amber-600' : 'text-red-600'}`}>
+                      {r.taux == null ? '—' : `${r.taux}%`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <div className="bg-white rounded-xl shadow-sm p-5">
         <h2 className="text-base font-semibold text-gray-700 mb-4">Top produits</h2>
