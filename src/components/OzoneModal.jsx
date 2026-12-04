@@ -42,7 +42,7 @@ const labelCls = 'block text-xs font-semibold text-gray-600 mb-1';
 function raisonEchecOzon(e) {
   const s = String(e || '');
   if (/credentials/i.test(s)) return 'identifiants du site Ozon absents (OZONE_EMAIL / OZONE_PASS dans Vercel)';
-  if (/login_failed/i.test(s)) return 'connexion au site Ozon refusée (e-mail ou mot de passe changé ?)';
+  if (/login_failed/i.test(s)) return `connexion au site Ozon refusée (e-mail ou mot de passe changé ?)${(s.match(/\[(.*)\]/) || [])[1] ? ` — ${s.match(/\[(.*)\]/)[1]}` : ''}`;
   if (/autoris/i.test(s)) return 'session expirée, reconnectez-vous';
   if (/trop de/i.test(s)) return 'trop de vérifications, réessayez dans une minute';
   if (/trop lent/i.test(s)) return 'le site Ozon a mis trop de temps à répondre';
@@ -124,7 +124,7 @@ export default function OzoneModal({ order, orders = [], onClose, onSuccess }) {
     })
       .then(r => r.json().catch(() => ({ error: `HTTP ${r.status}` })))
       .then(data => {
-        if (data.error) { setPhoneHistory({ erreur: data.error }); }
+        if (data.error) { setPhoneHistory({ erreur: data.error + (data.detail ? ` [${data.detail}]` : '') }); }
         else if (data.exists) { setPhoneHistory({ exists: true, delivered: data.delivered, returned: data.returned, total: data.total }); }
         else { setPhoneHistory({ exists: false }); }
         setPhoneHistoryLoading(false);

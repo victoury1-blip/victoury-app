@@ -200,6 +200,7 @@ function lire(html, phone) {
 const API2 = 'https://api-client.ozonexpress.ma';
 const ORIGINE2 = 'https://dashboard.ozonexpress.ma';
 let session2 = null; // { token, cookies, at }
+let raison2 = '';    // dernière cause d'échec sur le nouveau site (diagnostic)
 
 function trouverJeton(obj, prof = 0) {
   if (!obj || typeof obj !== 'object' || prof > 4) return '';
@@ -231,6 +232,7 @@ async function seConnecter2(EMAIL, PASS) {
     const cookies = extractCookies(r);
     const json = await r.json().catch(() => null);
     const token = trouverJeton(json);
+    raison2 = `login ${r.status}${json?.message ? ` ${String(json.message).slice(0, 60)}` : ''}${token ? ' jeton' : ' sans-jeton'}`;
     if (r.ok && (token || cookies.length) && String(json?.status || 'success') !== 'error') {
       return { token, cookies, at: Date.now() };
     }
@@ -240,6 +242,7 @@ async function seConnecter2(EMAIL, PASS) {
 
 async function chercher2(sess, phone) {
   const r = await fetch(`${API2}/blacklist/check?phone=${encodeURIComponent(phone)}`, { headers: entetes2(sess) });
+  raison2 = `check ${r.status}`;
   if (r.status === 401 || r.status === 403) return { expiree: true };
   const json = await r.json().catch(() => null);
   if (!json || json.status !== 'success' || !json.data) return { expiree: !json?.meta?.auth };
@@ -298,13 +301,13 @@ export default async function handler(req, res) {
       resultats.set(phone, { data: data2, at: Date.now() });
       return res.json(data2);
     }
-  } catch { session2 = null; }
+  } catch (e) { session2 = null; raison2 = `erreur ${e?.message || ''}`.slice(0, 80); }
 
   try {
     let neuve = false;
     if (!session || Date.now() - session.at > DUREE_SESSION) {
       const cookies = await seConnecter(EMAIL, PASS);
-      if (!cookies) { session = null; return res.status(401).json({ error: 'login_failed' }); }
+      if (!cookies) { session = null; return res.status(401).json({ error: 'login_failed', detail: `nouveau site : ${raison2}` }); }
       session = { cookies, at: Date.now() };
       neuve = true;
     }
