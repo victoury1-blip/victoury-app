@@ -1,7 +1,8 @@
 {
   "rewrites": [
     { "source": "/wc-api/:path*", "destination": "https://victoury-maroc.com/:path*" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/((?!api/|robots\\.txt).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

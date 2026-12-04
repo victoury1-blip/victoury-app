@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import CarteProduit from '../components/CarteProduit';
 import AvisClients from '../components/AvisClients';
 import { chargerProduitsDeCollection, chargerAvis } from '../lib/catalog';
+import { useSeo } from '../lib/seo';
 
 // Combien de fiches à la fois : le premier écran, puis un lot de plus à
 // chaque défilement — un client qui scrolle 200 fiches d'un coup n'existe
@@ -54,6 +55,12 @@ export default function Collection({ theme, remises }) {
   const visibles = taille
     ? etat.produits.filter(p => (p.sizes || []).some(s => s.size === taille && s.stock > 0))
     : etat.produits;
+
+  useSeo(etat.collection ? {
+    titre: `${etat.collection.name} femme – Victoury Maroc`,
+    description: etat.collection.description || `${etat.collection.name} pour femme : livraison partout au Maroc, paiement à la livraison.`,
+    chemin: `/product-category/${etat.collection.slug || slug}/`,
+  } : {}, [etat.collection?.id]);
 
   if (etat.chargement) {
     return (

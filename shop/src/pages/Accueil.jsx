@@ -9,8 +9,13 @@ import HeroCarrousel from '../components/HeroCarrousel';
 import SectionVedette from '../components/SectionVedette';
 import { chargerNouveautes, chargerAvis, chargerCollectionsAvecCompte } from '../lib/catalog';
 import { useLang } from '../lib/i18n';
+import { useSeo } from '../lib/seo';
 
 export default function Accueil({ collections, reglages, pret }) {
+  useSeo({
+    chemin: '/',
+    jsonLd: { '@context': 'https://schema.org', '@type': 'Organization', name: 'Victoury', url: 'https://victoury-maroc.com', logo: 'https://victoury-maroc.com/icon-512.png' },
+  }, []);
   const { t } = useLang();
   const [produits, setProduits] = useState([]);
   const pisteRef = useRef(null);

@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /store
+Disallow: /commander
+Disallow: /merci
+Disallow: /favoris
+Disallow: /api/
+
+Sitemap: https://victoury-maroc.com/sitemap.xml

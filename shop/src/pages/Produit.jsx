@@ -19,6 +19,7 @@ import GuideTailles from '../components/GuideTailles';
 import { produitAvecGrille } from '../lib/guideTailles';
 import { lignePromoWhatsApp } from '../lib/promoAuto';
 import { reservationProduit, reservationTaille, dateDispo } from '../lib/precommande';
+import { useSeo, jsonLdProduit } from '../lib/seo';
 
 function Accordeon({ titre, children }) {
   const { lang } = useLang();
@@ -162,6 +163,14 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
       setChangementCouleur(false);
     }
   }
+
+  useSeo(produit ? {
+    titre: `${produit.name} – ${Number(produit.price || 0).toLocaleString('fr-MA')} DH | Victoury Maroc`,
+    description: `${produit.name} — ${produit.description || 'Ensemble sport femme'}. Livraison partout au Maroc, paiement à la livraison.`,
+    chemin: produit.unlisted ? undefined : `/product/${produit.slug}/`,
+    image: produit.images?.[0]?.url,
+    jsonLd: produit.unlisted ? null : jsonLdProduit(produit),
+  } : {}, [produit?.id, produit?.price]);
 
   if (chargement) return <div className="max-w-7xl mx-auto px-6 py-24 animate-pulse"><div className="h-96 bg-gray-100" /></div>;
   if (!produit) return <p className="max-w-7xl mx-auto px-6 py-24 text-center text-sm text-gray-400">{t('produitIntrouvable')}</p>;
