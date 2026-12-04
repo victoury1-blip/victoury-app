@@ -1083,11 +1083,9 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
           <button
             onClick={() => { setShowArchived(v => !v); setPgPage(1); }}
             className={`flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-semibold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg border transition whitespace-nowrap ${showArchived ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}
-            title="Commandes livrées de plus de 45 jours"
+            title={showArchived ? 'Retour aux colis actifs' : `Archives (${archivedCount}) — commandes livrées de plus de 45 jours`}
           >
-            📦 {showArchived
-              ? <><span className="sm:hidden">Retour</span><span className="hidden sm:inline">Retour aux colis actifs</span></>
-              : <><span className="sm:hidden">{archivedCount}</span><span className="hidden sm:inline">Archives ({archivedCount})</span></>}
+            📦{showArchived && <span>Retour</span>}
           </button>
         )}
         {/* Recherche en pleine largeur sur mobile : partagée avec les six boutons
