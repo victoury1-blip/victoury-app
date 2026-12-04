@@ -187,7 +187,18 @@ function mapRow(o) {
 }
 
 export default function App() {
-  const [session, setSession] = useState(undefined);
+  /* Session lue tout de suite dans la mémoire de l'appareil : quand le
+     téléphone a fermé l'application en arrière-plan, l'écran revient
+     immédiatement (commandes en cache) au lieu d'attendre la réponse de
+     Supabase — qui rafraîchit le jeton en arrière-plan si besoin. */
+  const [session, setSession] = useState(() => {
+    try {
+      const ref = new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0];
+      const v = JSON.parse(localStorage.getItem(`sb-${ref}-auth-token`) || 'null');
+      const s = v?.currentSession || v;
+      return s?.access_token && s?.user ? s : undefined;
+    } catch { return undefined; }
+  });
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [dbError, setDbError] = useState(null);
@@ -457,9 +468,14 @@ export default function App() {
 
   /* ── Auth ── */
   useEffect(() => {
-    const timeout = setTimeout(() => setSession(null), 2500);
-    supabase.auth.getSession().then(({ data }) => { clearTimeout(timeout); setSession(data.session ?? null); });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    // Réseau lent : n'éjecte pas vers la connexion si une session est déjà en place.
+    const timeout = setTimeout(() => setSession(prev => (prev === undefined ? null : prev)), 2500);
+    // Même utilisateur → on garde l'objet déjà en place : un simple
+    // rafraîchissement du jeton ne relance pas tout le chargement de l'appli
+    // (les appels Supabase utilisent toujours le jeton à jour du client).
+    const garder = (s) => setSession(prev => (prev && s && prev.user?.id === s.user?.id ? prev : (s ?? null)));
+    supabase.auth.getSession().then(({ data }) => { clearTimeout(timeout); garder(data.session); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => garder(s));
     return () => subscription.unsubscribe();
   }, []);
 
