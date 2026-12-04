@@ -1098,9 +1098,9 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
             <input
               value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher une commande..."
-              className="w-full min-w-0 pl-3 pr-3 py-1.5 sm:py-2 border border-gray-300 rounded-l-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+              className="w-full min-w-0 h-9 pl-3 pr-3 border border-r-0 border-blue-500 rounded-l-md text-sm bg-white focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-200"
             />
-            <button className="px-3 py-1.5 sm:py-2 shrink-0 bg-blue-600 text-white rounded-r-md hover:bg-blue-700 transition">
+            <button className="h-9 px-3 shrink-0 border border-blue-500 bg-blue-600 text-white rounded-r-md hover:bg-blue-700 transition">
               <Search size={16} />
             </button>
           </div>
