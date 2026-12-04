@@ -1094,7 +1094,7 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
             d'action, elle se réduisait à trois caractères — impossible d'y relire
             un numéro de téléphone qu'on vient de saisir. */}
         {tab === 'colis' && (
-          <div className="relative flex items-center basis-full sm:basis-auto sm:flex-1 sm:max-w-xs">
+          <div className="relative flex items-center basis-full sm:basis-auto sm:flex-1 sm:max-w-[13rem]">
             <input
               value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher une commande..."
@@ -1126,12 +1126,6 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
             openLabelPage(toPrint);
           }} className="p-2 rounded-lg border border-rose-100 bg-rose-50 text-rose-500 hover:bg-rose-100 transition-colors" title="Imprimer étiquettes">
             <Printer size={14} />
-          </button>
-          <button onClick={() => setShowScanner(true)} className="p-2 rounded-lg border border-violet-100 bg-violet-50 text-violet-600 hover:bg-violet-100 transition-colors" title="Scanner un colis">
-            <ScanLine size={14} />
-          </button>
-          <button onClick={openTrash} className="p-2 rounded-lg border border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100 transition-colors" title="Corbeille — restaurer des commandes supprimées">
-            <Trash2 size={14} />
           </button>
         </>)}
       </div>
