@@ -1,4 +1,5 @@
 import React from 'react';
+import { altPropre } from '../lib/photoReelle';
 import { Link } from 'react-router-dom';
 import { fmtPrix, fmtMontant, prixLot } from '../lib/pricing';
 import { paliersEffectifs } from '../lib/remises';
@@ -36,7 +37,7 @@ function CarteProduit({ produit, remises, categorie, compact, prioritaire }) {
           // retardait pourtant comme n'importe quelle image plus bas, alors
           // que l'une d'elles est justement l'élément LCP de la page.
           <img src={miniature(image)} onError={(e) => surErreurMiniature(e, image)}
-            alt={produit.images[0].alt || produit.name}
+            alt={altPropre(produit.images[0].alt) || produit.name}
             loading={prioritaire ? 'eager' : 'lazy'} decoding="async"
             fetchpriority={prioritaire ? 'high' : undefined}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />

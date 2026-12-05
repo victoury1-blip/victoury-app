@@ -20,6 +20,7 @@ import { produitAvecGrille } from '../lib/guideTailles';
 import { lignePromoWhatsApp } from '../lib/promoAuto';
 import { reservationProduit, reservationTaille, dateDispo } from '../lib/precommande';
 import { useSeo, jsonLdProduit } from '../lib/seo';
+import { estReelle, altPropre } from '../lib/photoReelle';
 
 function Accordeon({ titre, children }) {
   const { lang } = useLang();
@@ -185,6 +186,9 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
     ...(produit.video_url ? [{ url: '', video: produit.video_url }] : []),
     ...(produit.images?.length ? produit.images : [{ url: '' }]),
   ];
+  // Photo réelle cochée dans /store : flèche « voir la photo réelle » tant
+  // qu'on n'y est pas, et pastille sur la photo elle-même.
+  const indexReelle = photos.findIndex(img => img.url && estReelle(img.alt));
   const promo = produit.compare_at > produit.price;
   // Même règle que CarteProduit.jsx : épuisé seulement si des tailles sont
   // réglées et qu'aucune n'a de stock.
@@ -302,13 +306,27 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
                   // au-dessus/dessous ou de chaque côté. Ce fond est le même gris que
                   // le studio des photos produits (plutôt que bg-sand, crème) : la
                   // bande se fond dans la photo au lieu de trancher avec elle.
-                  ? <img src={img.url} alt={img.alt || produit.name} className="w-full h-full object-contain cursor-zoom-in"
+                  ? <img src={img.url} alt={altPropre(img.alt) || produit.name} className="w-full h-full object-contain cursor-zoom-in"
                       loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined}
                       onClick={() => { setZoomNiveau(1); setZoomOuvert(true); }} />
                   : <div className="w-full h-full grid place-items-center text-gray-300 text-xs">{t('photoAVenir')}</div>}
               </div>
             ))}
           </div>
+          {indexReelle >= 0 && photoActive === indexReelle && (
+            <span className="absolute top-3 end-3 z-10 pointer-events-none bg-white/95 text-ink text-[11px] font-semibold px-2.5 py-1 rounded-full shadow">
+              📸 {ar ? 'صورة حقيقية' : 'Photo réelle'}
+            </span>
+          )}
+          {indexReelle >= 0 && photoActive !== indexReelle && (
+            <button type="button" onClick={() => irVersPhoto(indexReelle, photos.length)}
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 whitespace-nowrap bg-ink/85 text-white text-xs font-semibold ps-3 pe-2 py-2 rounded-full shadow-lg">
+              📸 {ar ? 'شوفي الصورة الحقيقية' : 'Voir la photo réelle'}
+              {indexReelle > photoActive
+                ? <ChevronRight size={16} className="animate-pulse" />
+                : <ChevronLeft size={16} className="animate-pulse" />}
+            </button>
+          )}
           {photos.length > 1 && (
             <>
               {photoActive > 0 && (
@@ -333,7 +351,7 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
           <div className="flex gap-1.5 mt-2.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {photos.map((img, i) => (
               <button key={i} onClick={() => irVersPhoto(i, photos.length)} aria-label={`Photo ${i + 1}`}
-                className={`shrink-0 w-12 h-12 bg-sand overflow-hidden border-2 transition-colors ${
+                className={`relative shrink-0 w-12 h-12 bg-sand overflow-hidden border-2 transition-colors ${
                   i === photoActive ? 'border-ink' : 'border-transparent'
                 }`}>
                 {/* Vignette 48px : la miniature (500px) suffit largement, pas la photo
@@ -344,6 +362,9 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
                   </div>
                 ) : img.url && (
                   <img src={miniature(img.url)} onError={(e) => surErreurMiniature(e, img.url)} alt="" loading="lazy" className="w-full h-full object-cover" />
+                )}
+                {i === indexReelle && (
+                  <span className="absolute bottom-0 inset-x-0 bg-ink/75 text-white text-[8px] leading-3 text-center">📸</span>
                 )}
               </button>
             ))}
@@ -626,7 +647,7 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
             <X size={20} className="text-ink" />
           </button>
           <div className="min-h-full flex items-center justify-center p-4">
-            <img src={photos[photoActive].url} alt={photos[photoActive].alt || produit.name}
+            <img src={photos[photoActive].url} alt={altPropre(photos[photoActive].alt) || produit.name}
               onClick={(e) => { e.stopPropagation(); setZoomNiveau(z => (z === 1 ? 2.5 : 1)); }}
               style={{ transform: `scale(${zoomNiveau})`, transition: 'transform 0.2s' }}
               className="max-w-full max-h-full object-contain cursor-zoom-in" />

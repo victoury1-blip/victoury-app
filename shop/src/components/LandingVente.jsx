@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { altPropre } from '../lib/photoReelle';
 import { Check, X } from 'lucide-react';
 import { fmtPrix } from '../lib/pricing';
 import { cleLigne } from '../lib/panier';
@@ -174,7 +175,7 @@ export default function LandingVente({ produit, photos, taille, setTaille, taill
       {photos.slice(1).filter(p => p.url).length > 0 && (
         <div className="mt-8 space-y-3">
           {photos.slice(1).filter(p => p.url).map((img, i) => (
-            <img key={i} src={img.url} alt={img.alt || produit.name} loading="lazy"
+            <img key={i} src={img.url} alt={altPropre(img.alt) || produit.name} loading="lazy"
               className="w-full h-auto rounded-xl cursor-zoom-in" onClick={() => setZoomUrl(img.url)} />
           ))}
         </div>

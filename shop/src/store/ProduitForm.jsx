@@ -8,6 +8,7 @@ import {
   enregistrerGroupe, remplacerTailles, remplacerImages, televerserPhoto, televerserVideo,
 } from '../lib/admin';
 import MediaPicker from './MediaPicker';
+import { estReelle, avecMarque } from '../lib/photoReelle';
 import { DELAI_AUTO, ajouterJours, aujourdhui } from '../lib/precommande';
 
 const champ = 'w-full border border-gray-200 px-3 py-2.5 text-sm bg-white';
@@ -495,6 +496,13 @@ export default function ProduitForm() {
                   className="px-3 py-2.5 border border-gray-200 text-xs flex items-center gap-1.5 shrink-0 hover:bg-gray-50">
                   <ImageIcon size={13} /> Médiathèque
                 </button>
+                <label title="Photo réelle (prise en vrai) : la boutique affiche une flèche « voir la photo réelle »"
+                  className={`px-2.5 py-2.5 border text-xs flex items-center gap-1 shrink-0 cursor-pointer select-none ${
+                    estReelle(img.alt) ? 'border-amber-400 bg-amber-50 text-amber-700' : 'border-gray-200 text-gray-500'}`}>
+                  <input type="checkbox" className="accent-amber-500" checked={estReelle(img.alt)}
+                    onChange={e => setImages(im => im.map((x, j) => (j === i ? { ...x, alt: avecMarque(x.alt, e.target.checked) } : x)))} />
+                  📸 Réelle
+                </label>
                 <button type="button" onClick={() => retirerImage(i)} className="text-gray-300 hover:text-red-500 shrink-0"><Trash2 size={16} /></button>
               </div>
             ))}
