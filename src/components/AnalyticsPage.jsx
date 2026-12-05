@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { ShoppingCart, DollarSign, TrendingUp, TrendingDown, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import MoroccoMap from './MoroccoMap';
+import RapportAnnuel from './RapportAnnuel';
 
 const STATUS_COLORS = {
   livre: '#22c55e',
@@ -351,6 +352,8 @@ export default function AnalyticsPage({ orders = [] }) {
         <KpiCard icon={TrendingUp} value={`${kpis.tauxLiv}%`} label="Taux de livraison" color="bg-green-500" />
         <KpiCard icon={TrendingDown} value={`${kpis.tauxRef}%`} label="Taux de refus" color="bg-red-500" />
       </div>
+
+      <RapportAnnuel orders={orders} />
 
       <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5">
         <h2 className="text-base font-semibold text-gray-700 mb-4">Commandes par jour</h2>
