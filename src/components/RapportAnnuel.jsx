@@ -34,7 +34,7 @@ function RapportAnnuel({ orders }) {
           <Download size={14} /> Excel
         </button>
       </div>
-      <p className="text-xs text-slate-400 mt-0.5">Commandes livrées / échanges, par mois d'entrée — pour le comptable.</p>
+      <p className="text-xs text-slate-400 mt-0.5">Commandes livrées / échanges, par date de la commande — pour le comptable.</p>
 
       <div className="mt-3 rounded-xl bg-emerald-50/60 border border-emerald-100 px-4 py-3">
         <div className="text-2xl font-bold text-emerald-700 tabular-nums">{dh(r.total.ca)}</div>

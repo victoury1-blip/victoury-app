@@ -17,13 +17,16 @@ function parseDate(s) {
   return null;
 }
 
-/** Date d'entrée de la commande (createdAt, sinon dateAdded). */
+/** Date réelle de la commande : dateAdded d'abord (les anciennes commandes
+ *  importées en juillet ont un createdAt = jour de l'import), sinon createdAt. */
 export function dateCommande(o) {
+  const d0 = parseDate(o?.dateAdded);
+  if (d0) return d0;
   if (o?.createdAt) {
     const d = new Date(o.createdAt);
     if (!isNaN(d.getTime())) return d;
   }
-  return parseDate(o?.dateAdded);
+  return null;
 }
 
 export function rapportAnnuel(orders, annee) {
