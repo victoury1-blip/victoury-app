@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Trash2, Upload, Plus, X, Image as ImageIcon } from 'lucide-react';
+import { Trash2, Upload, Plus, X, Image as ImageIcon, Sparkles, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { slugifier } from '../lib/slug';
 import {
@@ -137,6 +137,57 @@ export default function ProduitForm() {
     }
   }
 
+  /* ✨ Créer avec l'IA : une photo + un prix → nom, couleur, description,
+     points forts, collection et tailles pré-remplis. L'admin relit avant
+     d'enregistrer ; les stocks restent à saisir. */
+  const [ia, setIa] = useState({ ouvert: false, prix: '', indice: '', etat: '' });
+  async function remplirAvecIa(fichier) {
+    setIa(x => ({ ...x, etat: 'envoi' }));
+    try {
+      let imageUrl = images.find(im => im.url)?.url;
+      if (fichier) {
+        imageUrl = await televerserPhoto(fichier);
+        setImages(im => (im.length && !im[0].url ? [{ ...im[0], url: imageUrl }, ...im.slice(1)] : [{ url: imageUrl, alt: '' }, ...im]));
+      }
+      if (!imageUrl) throw new Error('Ajoutez une photo du produit');
+      setIa(x => ({ ...x, etat: 'ia' }));
+      const { data: { session } } = await supabase.auth.getSession();
+      const groupe = groupes.find(g => g.id === form.group_id);
+      const r = await fetch('/api/ia-produit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({
+          imageUrl, prix: ia.prix, indice: ia.indice,
+          collections: collections.map(c => c.name),
+          couleursGroupe: groupe?.name ? [groupe.name] : [],
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.fiche) throw new Error(j.error || `Erreur ${r.status}`);
+      const f = j.fiche;
+      const col = collections.find(c => c.name.toLowerCase() === String(f.collection || '').toLowerCase());
+      setForm(x => ({
+        ...x,
+        name: f.name || x.name,
+        slug: slugModifie ? x.slug : slugifier(f.name || x.name),
+        price: ia.prix || x.price,
+        description: f.description || x.description,
+        details: (f.details || []).join('\n') || x.details,
+        color_name: f.color_name || x.color_name,
+        color_hex: /^#[0-9a-f]{6}$/i.test(f.color_hex || '') ? f.color_hex : x.color_hex,
+        collection_id: col?.id || x.collection_id,
+        gender: 'Femme',
+      }));
+      if (f.tailles?.length && !tailles.some(t => String(t.size).trim())) {
+        setTailles(f.tailles.map(size => ({ size, stock: '' })));
+      }
+      if (f.nom_image) setImages(im => im.map((x, k) => (k === 0 && !x.alt ? { ...x, alt: f.nom_image } : x)));
+      setIa(x => ({ ...x, etat: 'ok' }));
+    } catch (e) {
+      setIa(x => ({ ...x, etat: `Erreur : ${e.message}` }));
+    }
+  }
+
   async function creerGroupe() {
     if (!nouveauGroupe.trim()) return;
     const g = await enregistrerGroupe({ slug: slugifier(nouveauGroupe), name: nouveauGroupe.trim() });
@@ -198,6 +249,41 @@ export default function ProduitForm() {
   return (
     <form onSubmit={enregistrer} className="max-w-3xl">
       <h1 className="text-lg font-medium">{nouveau ? 'Ajouter un produit' : 'Modifier le produit'}</h1>
+
+      <div className="mt-4 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
+        {!ia.ouvert ? (
+          <button type="button" onClick={() => setIa(x => ({ ...x, ouvert: true }))}
+            className="flex items-center gap-2 text-sm font-medium text-violet-700">
+            <Sparkles size={16} /> Remplir la fiche avec l'IA (photo + prix)
+          </button>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm font-medium text-violet-800 flex items-center gap-2"><Sparkles size={16} /> Remplir avec l'IA</p>
+            <p className="text-xs text-violet-700/80">Une photo nette du produit et le prix : nom, couleur, description, points forts, collection et tailles sont proposés. Relisez, ajoutez les stocks, puis enregistrez.</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input value={ia.prix} onChange={e => setIa(x => ({ ...x, prix: e.target.value }))} type="number" placeholder="Prix (DH) — ex. 250" className={champ} />
+              <input value={ia.indice} onChange={e => setIa(x => ({ ...x, indice: e.target.value }))} placeholder="Indication (facultatif) — ex. hijab, tissu épais" className={champ} />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <label className={`px-3 py-2 text-xs rounded-lg bg-violet-600 text-white cursor-pointer flex items-center gap-1.5 ${ia.etat === 'envoi' || ia.etat === 'ia' ? 'opacity-50 pointer-events-none' : ''}`}>
+                <Upload size={13} /> Choisir la photo et générer
+                <input type="file" accept="image/*" hidden onChange={e => e.target.files?.[0] && remplirAvecIa(e.target.files[0])} />
+              </label>
+              {images.some(im => im.url) && (
+                <button type="button" disabled={ia.etat === 'envoi' || ia.etat === 'ia'} onClick={() => remplirAvecIa(null)}
+                  className="px-3 py-2 text-xs rounded-lg border border-violet-300 text-violet-700 disabled:opacity-50">
+                  Générer avec la photo déjà ajoutée
+                </button>
+              )}
+            </div>
+            {(ia.etat === 'envoi' || ia.etat === 'ia') && (
+              <p className="text-xs text-violet-700 flex items-center gap-1.5"><Loader2 size={13} className="animate-spin" /> {ia.etat === 'envoi' ? 'Envoi de la photo…' : "L'IA rédige la fiche (≈ 15 s)…"}</p>
+            )}
+            {ia.etat === 'ok' && <p className="text-xs text-emerald-700">✓ Fiche remplie — relisez les champs ci-dessous, saisissez les stocks, puis Enregistrer.</p>}
+            {ia.etat.startsWith('Erreur') && <p className="text-xs text-red-600">{ia.etat}</p>}
+          </div>
+        )}
+      </div>
 
       <div className="mt-6 space-y-5 bg-white border border-gray-200 rounded-xl p-6">
         <div className="grid sm:grid-cols-2 gap-4">
