@@ -8,6 +8,9 @@ import { modeleProduit } from './couleurProduit';
 export function groupeProduit(nom) {
   const m = modeleProduit(nom).replace(/\bsporte\b/g, 'sport');
   if (/\bhijab\b/.test(m)) return 'ensemble hijab sport';
+  // Toute couleur restée dans le nom (« bleu roi », « move »…) : un ensemble
+  // sport reste un ensemble sport — même prix d'achat.
+  if (/\bensemble\b/.test(m) && /\bsport\b/.test(m)) return 'ensemble sport';
   return m || 'autre';
 }
 

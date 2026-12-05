@@ -11,3 +11,12 @@ describe('groupe produit (coût d’achat)', () => {
     expect(libelleGroupe('ensemble hijab sport')).toBe('Ensemble Hijab Sport');
   });
 });
+
+import { groupeProduit as g2 } from '../lib/groupeProduit';
+describe('groupes ensemble sport', () => {
+  it('rattache les variantes de couleur au groupe Ensemble Sport', () => {
+    expect(g2('Ensemble Sport bleu roi')).toBe('ensemble sport');
+    expect(g2('Ensemble Sport Move')).toBe('ensemble sport');
+    expect(g2('Ensemble Hijab Sport Vert sauge')).toBe('ensemble hijab sport');
+  });
+});
