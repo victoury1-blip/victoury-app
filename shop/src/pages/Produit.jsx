@@ -320,7 +320,7 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
           )}
           {indexReelle >= 0 && photoActive !== indexReelle && (
             <button type="button" onClick={() => irVersPhoto(indexReelle, photos.length)}
-              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 whitespace-nowrap bg-ink/85 text-white text-xs font-semibold ps-3 pe-2 py-2 rounded-full shadow-lg">
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 whitespace-nowrap bg-black/80 text-white text-xs font-bold ps-3 pe-2 py-2 rounded-full shadow-lg ring-1 ring-white/70">
               📸 {ar ? 'شوفي الصورة الحقيقية' : 'Voir la photo réelle'}
               {indexReelle > photoActive
                 ? <ChevronRight size={16} className="animate-pulse" />
@@ -364,7 +364,7 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
                   <img src={miniature(img.url)} onError={(e) => surErreurMiniature(e, img.url)} alt="" loading="lazy" className="w-full h-full object-cover" />
                 )}
                 {i === indexReelle && (
-                  <span className="absolute bottom-0 inset-x-0 bg-ink/75 text-white text-[8px] leading-3 text-center">📸</span>
+                  <span className="absolute bottom-0 inset-x-0 bg-black/75 text-white text-[8px] leading-3 text-center">📸</span>
                 )}
               </button>
             ))}
