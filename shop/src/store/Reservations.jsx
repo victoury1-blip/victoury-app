@@ -116,7 +116,7 @@ export default function Reservations() {
           <h1 className="text-lg font-medium">Réservations <span className="text-gray-400 font-normal">({liste.length})</span></h1>
           <p className="mt-1 text-sm text-gray-500 max-w-2xl">
             Commandes passées sur une taille en rupture. Elles n'apparaissent pas dans « À Confirmer » de l'application
-            tant que vous ne les y envoyez pas — faites-le quand la marchandise est arrivée.
+            tant que vous ne les y envoyez pas (elles sont dans l'onglet « Réservé ») — faites-le quand la marchandise est arrivée.
           </p>
         </div>
         {liste.length > 0 && (

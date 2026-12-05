@@ -26,6 +26,7 @@ import { ORDER_TABS, tabPath } from '../data/orderTabs';
    d'un coup d'œil (rouge par défaut pour les autres). */
 const COULEUR_BADGE_ONGLET = {
   a_confirmer: 'bg-blue-600',
+  reserve: 'bg-violet-600',
   en_suivi: 'bg-amber-500',
   reporter: 'bg-violet-600',
   confirme: 'bg-green-600',
@@ -40,7 +41,7 @@ const NAV_ITEMS = [
     children: [
       /* Déduits des onglets : la liste recopiée ici divergeait de la page, et le
          compteur du menu ne montrait alors pas les mêmes commandes. */
-      ...ORDER_TABS.map(t => ({ path: tabPath(t.id), label: t.label, statuses: t.noBadge ? null : t.statuses, couleurBadge: COULEUR_BADGE_ONGLET[t.id] })),
+      ...ORDER_TABS.map(t => ({ path: tabPath(t.id), label: t.label, statuses: t.noBadge ? null : t.statuses, reserve: !!t.reserve, couleurBadge: COULEUR_BADGE_ONGLET[t.id] })),
     ],
   },
   { path: '/liste-colis', label: 'Liste des Colis', icon: Package, perm: 'liste_colis' },
@@ -412,7 +413,7 @@ export default function Sidebar({ orders = [], session }) {
                       const count = child.statuses ? orders.filter(o => {
                         const hidden = COLIS_PIPE.has(o.status)
                           || (o.trackingNumber && o.validated);
-                        if (hidden || reservationEnAttente(o)) return false;
+                        if (hidden || (child.reserve ? !reservationEnAttente(o) : reservationEnAttente(o))) return false;
                         return child.statuses.includes(o.status);
                       }).length : 0;
                       const active = location.pathname === child.path;

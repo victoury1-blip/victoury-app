@@ -11,3 +11,28 @@ export function reservationEnAttente(o) {
   if (r) return !r.envoyee;
   return RE_NOTE.test(o.note || '');
 }
+
+/** Date d'arrivage 'YYYY-MM-DD' (champ, ou relue dans la note des anciennes). */
+export function dateArrivage(o, now = new Date()) {
+  if (o?.recipient?.reservation?.date) return o.recipient.reservation.date;
+  const m = /disponible le \S+ (\d{2})\/(\d{2})/i.exec(o?.note || '');
+  return m ? `${now.getFullYear()}-${m[2]}-${m[1]}` : null;
+}
+
+const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+/** '2026-12-08' → 'mar. 08/12'. */
+export function arrivageTexte(date) {
+  const [a, m, j] = String(date || '').split('-').map(Number);
+  const d = new Date(a, m - 1, j);
+  if (!a || Number.isNaN(d.getTime())) return '';
+  return `${JOURS[d.getDay()]} ${String(j).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
+/** Cliente jointe et d'accord : la commande reste réservée (pas expédiée)
+ *  jusqu'à l'arrivage, mais on sait qu'elle est confirmée. */
+export const confirmeeAvecCliente = (o) => !!o?.recipient?.reservation?.confirmeeClient;
+
+export function avecConfirmationCliente(o, oui) {
+  const r = o.recipient?.reservation || { date: dateArrivage(o) };
+  return { ...o, recipient: { ...o.recipient, reservation: { ...r, confirmeeClient: oui } } };
+}

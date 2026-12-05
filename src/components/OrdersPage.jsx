@@ -37,7 +37,7 @@ import OzoneModal from './OzoneModal';
 import StatusDropdown from './StatusDropdown';
 import { useStatuses } from '../contexts/StatusContext';
 import { couleurProduit } from '../lib/couleurProduit';
-import { reservationEnAttente } from '../lib/reservation';
+import { reservationEnAttente, dateArrivage, arrivageTexte, confirmeeAvecCliente, avecConfirmationCliente } from '../lib/reservation';
 import { supabase } from '../lib/supabase';
 import { useToast } from './Toast';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
@@ -61,7 +61,7 @@ import { retirerDuStockBoutique } from '../lib/stockBoutique';
 
 
 /* `status` conserve le nom historique attendu par le reste du fichier. */
-const tabs = ORDER_TABS.map(t => ({ id: t.id, label: t.label, status: t.statuses }));
+const tabs = ORDER_TABS.map(t => ({ id: t.id, label: t.label, status: t.statuses, reserve: !!t.reserve }));
 
 // Seul « confirmé » — la PORTE D'ENTRÉE du circuit colis — peut déclencher
 // l'attribution d'un code de suivi. Les statuts suivants (att_ramassage,
@@ -574,6 +574,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
 
   const currentStatusRaw = tabs.find((t) => t.id === activeTab)?.status || 'nouveau';
   const currentStatuses = Array.isArray(currentStatusRaw) ? currentStatusRaw : [currentStatusRaw];
+  const ongletReserve = !!tabs.find((t) => t.id === activeTab)?.reserve;
 
 
   const isCasa = (city) => {
@@ -610,8 +611,9 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
         || !!(o.trackingNumber && o.validated);
       if (inColisPipeline) return false;
       if (!currentStatuses.includes(o.status)) return false;
-      // Réservée sur la boutique, arrivage pas encore là : gérée dans /store/reservations.
-      if (reservationEnAttente(o)) return false;
+      // Réservée sur la boutique, arrivage pas encore là : onglet « Réservé »
+      // seulement (hors de « À Confirmer » tant que la marchandise n'est pas là).
+      if (ongletReserve ? !reservationEnAttente(o) : reservationEnAttente(o)) return false;
       /* Search */
       const q = debouncedSearch.toLowerCase();
       // On cherche AUSSI sur le code de suivi : c'est le numéro affiché à l'écran
@@ -641,7 +643,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
     // Tri : dernière commande MISE À JOUR en tête (date de màj, sinon date d'ajout).
     const ts = (o) => { const d = parseFrDate(o.dateUpdated) || parseFrDate(o.dateAdded); return d ? d.getTime() : 0; };
     return _list.sort((a, b) => ts(b) - ts(a));
-  }, [orders, currentStatuses, debouncedSearch, appliedFilter, modifiedIds]);
+  }, [orders, currentStatuses, ongletReserve, debouncedSearch, appliedFilter, modifiedIds]);
 
   /* ── Relance : reportées dont la date de rappel est atteinte ── */
   const isDueForRelance = (o) => {
@@ -1157,6 +1159,21 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
 
                 {/* Note */}
                 <td className="px-4 py-3 max-w-[220px]">
+                  {reservationEnAttente(order) && (
+                    <div className="flex flex-col gap-1.5 mb-2">
+                      <span className="self-start text-[11px] font-bold text-white bg-violet-600 rounded-full px-2 py-0.5">
+                        ⏳ Réservé{arrivageTexte(dateArrivage(order)) && ` · arrivage ${arrivageTexte(dateArrivage(order))}`}
+                      </span>
+                      <button type="button"
+                        onClick={() => saveOrder(avecConfirmationCliente(order, !confirmeeAvecCliente(order)))}
+                        title="La cliente est d'accord : la commande reste ici jusqu'à l'arrivage, puis passez-la en Confirmé"
+                        className={`self-start text-[11px] font-semibold rounded-full px-2 py-0.5 border ${confirmeeAvecCliente(order)
+                          ? 'bg-green-600 text-white border-green-600'
+                          : 'bg-white text-green-700 border-green-300 hover:bg-green-50'}`}>
+                        {confirmeeAvecCliente(order) ? '✓ Confirmée avec la cliente' : '☐ Confirmer avec la cliente'}
+                      </button>
+                    </div>
+                  )}
                   {(order.note || order.noteLivraison) ? (
                     <div className="flex flex-col gap-2">
                       {promoCommande(order) && (
