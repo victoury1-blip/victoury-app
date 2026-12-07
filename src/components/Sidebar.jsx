@@ -11,7 +11,8 @@ import {
   Camera, Mail, Lock, Eye, EyeOff, Save, CheckCircle2, User, FileSpreadsheet, Car, PackageX, AlertTriangle, Boxes } from 'lucide-react';
 import { COLIS_PIPELINE_SET as COLIS_PIPE } from '../data/colisPipeline';
 import { estColisRetour, estRecu, lireRecuIdsLocal } from '../lib/colisRetours';
-import { reservationEnAttente } from '../lib/reservation';
+import { reservationEnAttente, dansOngletReserve } from '../lib/reservation';
+import { useStatuses } from '../contexts/StatusContext';
 import { risqueColis, dejaTraite } from '../lib/colisDanger';
 import { AFFILIATE_LIST } from '../lib/affiliatePlatforms';
 import { ORDER_TABS, tabPath } from '../data/orderTabs';
@@ -269,6 +270,7 @@ function ProfileModal({ onClose, session }) {
 }
 
 export default function Sidebar({ orders = [], session }) {
+  const { statuses } = useStatuses();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenus, setOpenMenus] = useState({ '/commandes': true });
@@ -413,7 +415,9 @@ export default function Sidebar({ orders = [], session }) {
                       const count = child.statuses ? orders.filter(o => {
                         const hidden = COLIS_PIPE.has(o.status)
                           || (o.trackingNumber && o.validated);
-                        if (hidden || (child.reserve ? !reservationEnAttente(o) : reservationEnAttente(o))) return false;
+                        if (hidden) return false;
+                        if (child.reserve) return dansOngletReserve(o, statuses);
+                        if (reservationEnAttente(o)) return false;
                         return child.statuses.includes(o.status);
                       }).length : 0;
                       const active = location.pathname === child.path;

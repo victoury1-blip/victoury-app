@@ -37,7 +37,7 @@ import OzoneModal from './OzoneModal';
 import StatusDropdown from './StatusDropdown';
 import { useStatuses } from '../contexts/StatusContext';
 import { couleurProduit } from '../lib/couleurProduit';
-import { reservationEnAttente, dateArrivage, arrivageTexte, confirmeeAvecCliente, avecConfirmationCliente } from '../lib/reservation';
+import { reservationEnAttente, dansOngletReserve, dateArrivage, arrivageTexte, confirmeeAvecCliente, avecConfirmationCliente } from '../lib/reservation';
 import { supabase } from '../lib/supabase';
 import { useToast } from './Toast';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
@@ -610,10 +610,15 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
       const inColisPipeline = COLIS_PIPELINE_SET.has(o.status)
         || !!(o.trackingNumber && o.validated);
       if (inColisPipeline) return false;
-      if (!currentStatuses.includes(o.status)) return false;
-      // Réservée sur la boutique, arrivage pas encore là : onglet « Réservé »
-      // seulement (hors de « À Confirmer » tant que la marchandise n'est pas là).
-      if (ongletReserve ? !reservationEnAttente(o) : reservationEnAttente(o)) return false;
+      // Onglet « Réservé » : réservations du site en attente + commandes mises
+      // à la main dans un statut « Réservé ». Ailleurs, les réservations du
+      // site restent hors de « À Confirmer » tant que la marchandise n'est pas là.
+      if (ongletReserve) {
+        if (!dansOngletReserve(o, statuses)) return false;
+      } else {
+        if (!currentStatuses.includes(o.status)) return false;
+        if (reservationEnAttente(o)) return false;
+      }
       /* Search */
       const q = debouncedSearch.toLowerCase();
       // On cherche AUSSI sur le code de suivi : c'est le numéro affiché à l'écran
@@ -643,7 +648,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
     // Tri : dernière commande MISE À JOUR en tête (date de màj, sinon date d'ajout).
     const ts = (o) => { const d = parseFrDate(o.dateUpdated) || parseFrDate(o.dateAdded); return d ? d.getTime() : 0; };
     return _list.sort((a, b) => ts(b) - ts(a));
-  }, [orders, currentStatuses, ongletReserve, debouncedSearch, appliedFilter, modifiedIds]);
+  }, [orders, currentStatuses, ongletReserve, statuses, debouncedSearch, appliedFilter, modifiedIds]);
 
   /* ── Relance : reportées dont la date de rappel est atteinte ── */
   const isDueForRelance = (o) => {

@@ -36,3 +36,18 @@ export function avecConfirmationCliente(o, oui) {
   const r = o.recipient?.reservation || { date: dateArrivage(o) };
   return { ...o, recipient: { ...o.recipient, reservation: { ...r, confirmeeClient: oui } } };
 }
+
+/** Statut personnalisé « Réservé » créé dans les états (valeur ou libellé). */
+export function statutReserve(status, statuses = []) {
+  const RE = /r[ée]serv/i;
+  if (RE.test(String(status || ''))) return true;
+  const def = (statuses || []).find(s => s?.value === status);
+  return !!def && RE.test(String(def.label || ''));
+}
+
+/** Commande à montrer dans l'onglet « Réservé » : réservation du site en
+ *  attente, ou commande passée à la main dans un statut « Réservé ». */
+export function dansOngletReserve(o, statuses = []) {
+  if (!o || o.is_deleted) return false;
+  return reservationEnAttente(o) || statutReserve(o.status, statuses);
+}

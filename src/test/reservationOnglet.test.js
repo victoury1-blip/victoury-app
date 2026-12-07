@@ -16,3 +16,14 @@ describe('onglet Réservé', () => {
     expect(arrivageTexte('')).toBe('');
   });
 });
+
+import { dansOngletReserve, statutReserve } from '../lib/reservation';
+describe('statut personnalisé Réservé', () => {
+  it('reconnaît la valeur ou le libellé', () => {
+    expect(statutReserve('reserve')).toBe(true);
+    expect(statutReserve('custom_123', [{ value: 'custom_123', label: 'Réservé' }])).toBe(true);
+    expect(statutReserve('confirme', [{ value: 'confirme', label: 'Confirmé' }])).toBe(false);
+    expect(dansOngletReserve({ status: 'custom_123' }, [{ value: 'custom_123', label: 'Réservé' }])).toBe(true);
+    expect(dansOngletReserve({ status: 'nouveau', note: '' })).toBe(false);
+  });
+});
