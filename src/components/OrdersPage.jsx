@@ -61,7 +61,7 @@ import { retirerDuStockBoutique } from '../lib/stockBoutique';
 
 
 /* `status` conserve le nom historique attendu par le reste du fichier. */
-const tabs = ORDER_TABS.map(t => ({ id: t.id, label: t.label, status: t.statuses, reserve: !!t.reserve }));
+const tabs = ORDER_TABS.map(t => ({ id: t.id, label: t.label, status: t.statuses, reserve: !!t.reserve, pipeline: !!t.pipeline }));
 
 // Seul « confirmé » — la PORTE D'ENTRÉE du circuit colis — peut déclencher
 // l'attribution d'un code de suivi. Les statuts suivants (att_ramassage,
@@ -575,6 +575,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
   const currentStatusRaw = tabs.find((t) => t.id === activeTab)?.status || 'nouveau';
   const currentStatuses = Array.isArray(currentStatusRaw) ? currentStatusRaw : [currentStatusRaw];
   const ongletReserve = !!tabs.find((t) => t.id === activeTab)?.reserve;
+  const ongletPipeline = !!tabs.find((t) => t.id === activeTab)?.pipeline;
 
 
   const isCasa = (city) => {
@@ -609,7 +610,8 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
          (reportée depuis À Confirmer) reste dans l'onglet Reporté. */
       const inColisPipeline = COLIS_PIPELINE_SET.has(o.status)
         || !!(o.trackingNumber && o.validated);
-      if (inColisPipeline) return false;
+      // Onglet « En attente ramassage » : ces colis-là restent visibles ici.
+      if (inColisPipeline && !ongletPipeline) return false;
       // Onglet « Réservé » : réservations du site en attente + commandes mises
       // à la main dans un statut « Réservé ». Ailleurs, les réservations du
       // site restent hors de « À Confirmer » tant que la marchandise n'est pas là.
@@ -648,7 +650,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
     // Tri : dernière commande MISE À JOUR en tête (date de màj, sinon date d'ajout).
     const ts = (o) => { const d = parseFrDate(o.dateUpdated) || parseFrDate(o.dateAdded); return d ? d.getTime() : 0; };
     return _list.sort((a, b) => ts(b) - ts(a));
-  }, [orders, currentStatuses, ongletReserve, statuses, debouncedSearch, appliedFilter, modifiedIds]);
+  }, [orders, currentStatuses, ongletReserve, ongletPipeline, statuses, debouncedSearch, appliedFilter, modifiedIds]);
 
   /* ── Relance : reportées dont la date de rappel est atteinte ── */
   const isDueForRelance = (o) => {
