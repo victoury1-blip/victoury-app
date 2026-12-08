@@ -21,6 +21,7 @@ import { lignePromoWhatsApp } from '../lib/promoAuto';
 import { reservationProduit, reservationTaille, dateDispo } from '../lib/precommande';
 import { useSeo, jsonLdProduit } from '../lib/seo';
 import { estReelle, altPropre } from '../lib/photoReelle';
+import FicheEntretien from '../components/FicheEntretien';
 
 function Accordeon({ titre, children }) {
   const { lang } = useLang();
@@ -622,6 +623,10 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
         {produit.description && <p dir="auto" className="mt-6 text-sm text-gray-600 leading-relaxed whitespace-pre-line">{produit.description}</p>}
         <div className="mt-8">
           <Accordeon titre={t('detailsProduit')}>{produit.details}</Accordeon>
+          {/* Vêtements à tailles S…3XL (ensembles de sport) : fiche d'entretien. */}
+          {produitAvecGrille(tailles, theme?.guideTailles?.grille) && (
+            <Accordeon titre={ar ? '🧺 طريقة الغسيل' : '🧺 Entretien'}><FicheEntretien ar={ar} /></Accordeon>
+          )}
           <Accordeon titre={t('livraisonTitre')}>{t('livraisonTexte')}</Accordeon>
         </div>
       </div>
