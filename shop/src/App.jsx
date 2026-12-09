@@ -183,8 +183,8 @@ function Vitrine() {
     // premier rendu plutôt que bloquant avant lui — un import statique en
     // haut de ce fichier aurait eu le même effet qu'importer Accueil
     // statiquement, l'un des deux suffisant à retarder le tout premier rendu.
-    import('./lib/catalog').then(({ chargerCollections, chargerReglages }) => {
-      const c1 = chargerCollections().then(c => {
+    import('./lib/catalog').then(({ chargerCollectionsVisibles, chargerReglages }) => {
+      const c1 = chargerCollectionsVisibles().then(c => {
         setCollections(c);
         try { localStorage.setItem(CACHE_COLLECTIONS, JSON.stringify(c)); } catch {}
       }).catch(() => {});

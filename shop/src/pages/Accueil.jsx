@@ -88,7 +88,7 @@ export default function Accueil({ collections, reglages, pret }) {
           </div>
         </section>
       ) : (
-        <CategoriesGrid collections={collectionsCompte} />
+        <CategoriesGrid collections={collectionsCompte.some(c => c.count > 0) ? collectionsCompte.filter(c => c.count > 0) : collectionsCompte} />
       )}
 
       {chargementNouveautes ? (

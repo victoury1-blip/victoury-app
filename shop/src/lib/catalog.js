@@ -62,6 +62,15 @@ export async function chargerCollectionsAvecCompte() {
   return collections.map(c => ({ ...c, count: comptes[c.id] || 0 }));
 }
 
+/** Collections à montrer sur la boutique : celles qui ont au moins un
+    produit actif (une collection vide — Robes, Soldes… — est masquée du
+    menu, du pied de page et de l'accueil, et réapparaît seule dès qu'on y
+    met un produit). Si le comptage échoue, on ne masque rien. */
+export async function chargerCollectionsVisibles() {
+  const cs = await chargerCollectionsAvecCompte();
+  return cs.some(c => c.count > 0) ? cs.filter(c => c.count > 0) : cs;
+}
+
 export async function chargerCollection(slug) {
   const { data, error } = await supabase
     .from('shop_collections').select('*').eq('slug', slug).maybeSingle();
