@@ -1,17 +1,21 @@
 import { describe, it, expect } from 'vitest';
-import { nomModele, couleursMemeModele } from '../lib/couleursModele';
+import { memeModele, couleursMemeModele } from '../lib/couleursModele';
 
 describe('couleurs du même modèle', () => {
-  const noir = { slug: 'n', name: 'Ensemble Sport Noir', color_name: 'Noir', color_hex: '#000' };
-  const rose = { slug: 'r', name: 'Ensemble Sport Rose', color_name: 'Rose', color_hex: '#f0c' };
-  const hijab = { slug: 'h', name: 'Ensemble Hijab Sport Beige', color_name: 'Beige', color_hex: '#dcb' };
-  const sansHex = { slug: 'x', name: 'Ensemble Sport Taupe', color_name: 'Taupe' };
-  it('nom du modèle', () => {
-    expect(nomModele(noir)).toBe('ensemble sport');
-    expect(nomModele({ name: 'Robe', color_name: '' })).toBe('');
+  const bx = { slug: 'b', name: 'Ensemble Sport bourdeaux', color_name: 'Bordeaux', color_hex: '#700' };
+  const noir = { slug: 'n', name: 'Ensemble Sport Noir', color_hex: '#000' };
+  const gris = { slug: 'g', name: 'Ensemble Sport gris polaire', color_hex: '#ccc' };
+  const hijab = { slug: 'h', name: 'Ensemble Hijab Sport Beige', color_hex: '#dcb' };
+  const hijab2 = { slug: 'h2', name: 'Ensemble Hijab Sport Bleu ciel', color_hex: '#9cf' };
+  const sansHex = { slug: 'x', name: 'Ensemble Sport Taupe' };
+  it('même modèle malgré une couleur mal orthographiée', () => {
+    expect(memeModele(bx, noir)).toBe(true);
+    expect(memeModele(bx, gris)).toBe(true);
+    expect(memeModele(bx, hijab)).toBe(false);
+    expect(memeModele(hijab, hijab2)).toBe(true);
   });
-  it('regroupe les couleurs du même modèle seulement', () => {
-    expect(couleursMemeModele(noir, [noir, rose, hijab, sansHex]).map(p => p.slug)).toEqual(['n', 'r']);
-    expect(couleursMemeModele(hijab, [noir, rose])).toEqual([]);
+  it('liste des pastilles', () => {
+    expect(couleursMemeModele(bx, [bx, noir, gris, hijab, sansHex]).map(p => p.slug)).toEqual(['b', 'n', 'g']);
+    expect(couleursMemeModele(hijab, [noir])).toEqual([]);
   });
 });
