@@ -228,7 +228,11 @@ export default function ProduitForm() {
         price: parseFloat(form.price) || 0, compare_at: form.compare_at ? parseFloat(form.compare_at) : null,
         gender: form.gender, status: form.status,
         collection_id: form.collection_id || null, group_id: form.group_id || null,
-        color_name: form.color_name || null, color_hex: form.group_id ? form.color_hex : null,
+        color_name: form.color_name || null,
+        // Code couleur gardé dès qu'une couleur est nommée (avant : seulement
+        // avec un modèle relié, sinon perdu à l'enregistrement) — il sert aux
+        // pastilles de couleur de la fiche produit.
+        color_hex: (form.group_id || form.color_name) && /^#[0-9a-f]{6}$/i.test(form.color_hex || '') ? form.color_hex : null,
         is_bestseller: !!form.is_bestseller, video_url: form.video_url || null,
       };
       const p = await enregistrerProduit(payload);
