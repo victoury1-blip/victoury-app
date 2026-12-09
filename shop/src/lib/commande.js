@@ -92,7 +92,8 @@ export function construireCommande(form, lignes, total, now = new Date(), id = n
       city: String(form.ville || '').trim(),
       address: String(form.adresse || '').trim(),
       email: String(form.email || '').trim() || undefined,
-      delivery: null,
+      // Livreur habituel : Ozon Express (modifiable dans l'application).
+      delivery: 'Ozon Express',
       source: meta.source || undefined,
       // Réservation : tenue hors de « À Confirmer » jusqu'à l'arrivage.
       reservation: infoReservation(lignes) || undefined,

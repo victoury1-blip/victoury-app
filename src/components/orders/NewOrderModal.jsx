@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { prixParDefaut, livreurParDefaut } from '../../lib/defautsCommande';
 import { X, Plus, Check, Trash2 } from 'lucide-react';
 import { useStatuses } from '../../contexts/StatusContext';
 import { loadProducts, loadProductsRemote, SIZE_OPTIONS, NUMERIC_SIZES } from '../../data/products';
@@ -137,7 +138,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
   }, []);
   const { statuses } = useStatuses();
   const [form, setForm] = useState({
-    nom: '', telephone: '', ville: '', adresse: '', prix: '', livreur: '',
+    nom: '', telephone: '', ville: '', adresse: '', prix: '', livreur: livreurParDefaut(),
     // La quantité par produit part VIDE, pas de "1" pré-rempli : un "1" par
     // défaut se laisse traverser sans qu'on le regarde, et c'est justement
     // lui qui fausse le coût d'achat dans le Rapport de Profit dès que la
@@ -167,6 +168,14 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
   // Somme visible en direct : 1 produit à 1 + un 2ᵉ à 1 → 2, pas besoin de
   // les additionner soi-même pour savoir ce que le Rapport de Profit verra.
   const qteTotale = form.products.reduce((s, p) => s + (Number(p.qty) || 0), 0);
+  // Prix proposé selon le nombre de pièces (250 / 450) tant que le prix n'a
+  // pas été tapé à la main.
+  const [prixTouche, setPrixTouche] = useState(false);
+  useEffect(() => {
+    if (prixTouche) return;
+    const p = prixParDefaut(qteTotale);
+    setForm(f => ({ ...f, prix: p == null ? f.prix : String(p) }));
+  }, [qteTotale, prixTouche]);
 
   async function handleSave() {
     if (!form.nom || !form.telephone || !form.prix || qtyManquante) return;
@@ -311,7 +320,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
             <SectionTitle icon="💰" label="Paiement & Options" />
             <div className="grid grid-cols-2 gap-4 items-end">
               <Field label="Prix total (DH)" icon="💵">
-                <input type="number" inputMode="decimal" autoComplete="off" value={form.prix} onChange={(e) => u('prix', e.target.value)} className={inputCls} placeholder="0.00" />
+                <input type="number" inputMode="decimal" autoComplete="off" value={form.prix} onChange={(e) => { setPrixTouche(true); u('prix', e.target.value); }} className={inputCls} placeholder="0.00" />
               </Field>
               <Field label="Échange" icon="🔄">
                 <button onClick={() => u('echange', !form.echange)}
