@@ -476,8 +476,8 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
                       la croix rouge dit à elle seule qu'il n'est pas disponible. */}
                   {!liste && epuisee && (
                     <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none"
-                      className="pointer-events-none absolute inset-0 w-full h-full text-gray-300">
-                      <line x1="0" y1="100" x2="100" y2="0" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                      className="pointer-events-none absolute inset-0 w-full h-full text-red-500">
+                      <line x1="0" y1="100" x2="100" y2="0" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
                     </svg>
                   )}
                 </button>
