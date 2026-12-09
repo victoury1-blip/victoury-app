@@ -13,7 +13,6 @@ import { useLang } from '../lib/i18n';
 import { miniature, surErreurMiniature } from '../lib/img';
 import { IconeWhatsApp } from '../components/icons';
 import { numeroWhatsApp } from '../lib/commande';
-import OffreTimer from '../components/OffreTimer';
 import LandingVente from '../components/LandingVente';
 import GuideTailles from '../components/GuideTailles';
 import { produitAvecGrille } from '../lib/guideTailles';
@@ -405,7 +404,6 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
             })()}
           </p>
         )}
-        {promo && <OffreTimer className="mt-2" />}
 
         {couleurs.length > 1 && (
           <div className="mt-6">
@@ -414,14 +412,14 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
             </p>
             {/* Grandes pastilles rondes sur une ligne qui défile, un trait
                 sous la couleur affichée. */}
-            <div className="flex gap-3.5 mt-3 pb-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex gap-2.5 mt-3 pb-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {couleurs.map(c => (
                 <button key={c.id} type="button" onClick={() => choisirCouleur(c)} disabled={changementCouleur}
                   title={c.color_name} aria-label={c.color_name}
                   className="shrink-0 flex flex-col items-center gap-1.5 disabled:opacity-60">
-                  <span className={`block w-11 h-11 rounded-full ring-1 ${c.slug === produit.slug ? 'ring-ink ring-offset-2' : 'ring-black/10'}`}
+                  <span className={`block w-8 h-8 rounded-full ring-1 ${c.slug === produit.slug ? 'ring-ink ring-offset-2' : 'ring-black/10'}`}
                     style={{ background: c.color_hex || '#e5e5e5' }} />
-                  <span className={`block h-[3px] w-6 rounded-full ${c.slug === produit.slug ? 'bg-orange-500' : 'bg-transparent'}`} />
+                  <span className={`block h-[3px] w-5 rounded-full ${c.slug === produit.slug ? 'bg-orange-500' : 'bg-transparent'}`} />
                 </button>
               ))}
             </div>
