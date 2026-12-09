@@ -164,6 +164,16 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
       setTaille(tailleParDefaut(p));
       setPhotoActive(0);
       window.history.replaceState(null, '', `/product/${c.slug}/`);
+      // Nouvelle couleur : remonter jusqu'à la photo (en tête du carrousel)
+      // pour voir tout de suite la couleur choisie.
+      requestAnimationFrame(() => {
+        const el = carouselRef.current;
+        if (!el) return;
+        el.scrollTo({ left: 0 });
+        const entete = document.querySelector('header')?.offsetHeight || 0;
+        const y = el.getBoundingClientRect().top + window.scrollY - entete - 8;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      });
     } finally {
       setChangementCouleur(false);
     }
