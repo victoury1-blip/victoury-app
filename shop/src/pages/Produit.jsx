@@ -408,12 +408,17 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
             <p className="text-[11px] tracking-widest uppercase text-gray-500">
               {t('couleur')} : <span className="text-ink">{produit.color_name}</span>
             </p>
-            <div className="flex flex-wrap gap-2 mt-3">
+            {/* Grandes pastilles rondes sur une ligne qui défile, un trait
+                sous la couleur affichée. */}
+            <div className="flex gap-3.5 mt-3 pb-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {couleurs.map(c => (
                 <button key={c.id} type="button" onClick={() => choisirCouleur(c)} disabled={changementCouleur}
                   title={c.color_name} aria-label={c.color_name}
-                  className={`w-7 h-7 rounded-full border-2 disabled:opacity-60 ${c.slug === produit.slug ? 'border-ink' : 'border-gray-200'}`}
-                  style={{ background: c.color_hex || '#e5e5e5' }} />
+                  className="shrink-0 flex flex-col items-center gap-1.5 disabled:opacity-60">
+                  <span className={`block w-11 h-11 rounded-full ring-1 ${c.slug === produit.slug ? 'ring-ink ring-offset-2' : 'ring-black/10'}`}
+                    style={{ background: c.color_hex || '#e5e5e5' }} />
+                  <span className={`block h-[3px] w-6 rounded-full ${c.slug === produit.slug ? 'bg-orange-500' : 'bg-transparent'}`} />
+                </button>
               ))}
             </div>
           </div>
@@ -439,7 +444,8 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
           {/* Réglable depuis /store/theme : la grille convient à un choix
               court (S…XL), la liste à un choix long comme des pointures. */}
           {/* Grille : toutes les tailles sur UNE ligne (colonnes égales), même à 7 tailles sur téléphone. */}
-          <div className={theme?.produitAffichageTailles === 'liste' ? 'flex flex-col gap-2 mt-3 max-w-xs' : 'grid grid-flow-col auto-cols-fr gap-1.5 mt-3 max-w-md'}>
+          {/* Cases carrées (6 par ligne), taille épuisée barrée en diagonale. */}
+          <div className={theme?.produitAffichageTailles === 'liste' ? 'flex flex-col gap-2 mt-3 max-w-xs' : 'grid grid-cols-6 gap-2 mt-3 max-w-md'}>
             {tailles.length === 0 && <p className="text-sm text-gray-400">{t('epuise')}</p>}
             {tailles.map(s => {
               // Épuisée mais réservable : même bouton qu'une taille en stock,
@@ -451,10 +457,10 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
                 <button key={s.size} type="button" disabled={epuisee}
                   onClick={() => setTaille(s.size)}
                   title={epuisee ? t('epuise') : undefined}
-                  className={`${liste ? 'w-full flex items-center justify-between px-3 py-2.5 text-sm' : 'min-w-0 px-0.5 py-2 text-xs sm:text-sm'} border transition-colors relative
+                  className={`${liste ? 'w-full flex items-center justify-between px-3 py-2.5 text-sm' : 'min-w-0 aspect-square flex flex-col items-center justify-center text-sm sm:text-base'} border transition-colors relative
                     ${epuisee
-                      ? 'border-gray-200 text-ink cursor-not-allowed'
-                      : taille === s.size ? 'border-ink bg-ink text-white' : 'border-gray-200 hover:border-gray-400'}`}>
+                      ? `border-gray-200 cursor-not-allowed ${liste ? 'text-ink' : 'text-gray-300'}`
+                      : taille === s.size ? 'border-ink bg-ink text-white' : 'border-gray-300 text-ink hover:border-ink'}`}>
                   {s.size}
                   {reservable && (
                     <span className={`${liste ? '' : 'block'} text-[10px] leading-tight ${taille === s.size ? 'text-amber-300' : 'text-amber-600'}`}>
@@ -465,8 +471,10 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
                   {/* Une croix au-dessus du chiffre : le chiffre reste lisible,
                       la croix rouge dit à elle seule qu'il n'est pas disponible. */}
                   {!liste && epuisee && (
-                    <X aria-hidden size={28} strokeWidth={1.5}
-                      className="pointer-events-none absolute inset-0 m-auto text-red-500" />
+                    <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none"
+                      className="pointer-events-none absolute inset-0 w-full h-full text-gray-300">
+                      <line x1="0" y1="100" x2="100" y2="0" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                    </svg>
                   )}
                 </button>
               );
