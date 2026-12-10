@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { telephoneWhatsApp } from '../lib/telephoneWhatsApp';
 import { AlertTriangle, MessageCircle, Phone, CheckCircle2, Truck } from 'lucide-react';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import PhoneChip from './PhoneChip';
@@ -117,7 +118,7 @@ export default function ColisDangerPage({ orders, setOrders }) {
           {liste.map(({ o, r }) => {
             const traite = dejaTraite(o, traites);
             const prods = (o.products?.length ? o.products : [o.product]).filter(p => p?.name);
-            const wa = numeroWa(o.recipient?.phone);
+            const wa = numeroWa(telephoneWhatsApp(o));
             const niv = NIVEAUX[r.niveau];
             return (
               <div key={o.id} className={`border rounded-xl p-4 shadow-sm bg-white ${traite ? 'opacity-60 border-gray-200' : r.niveau === 3 ? 'border-red-300' : 'border-gray-200'}`}>

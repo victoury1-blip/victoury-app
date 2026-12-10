@@ -242,6 +242,13 @@ export default function OrderModal({ order, onClose, onSave }) {
                   placeholder="+212..."
                 />
                 {errors.phone && <p className="text-xs text-red-500 mt-1">{errors.phone}</p>}
+                <input
+                  value={form.recipient.whatsapp || ''}
+                  onChange={(e) => updateRecipient('whatsapp', e.target.value)}
+                  inputMode="tel"
+                  className={`${inputCls} mt-1.5 text-sm`}
+                  placeholder="🟢 WhatsApp (si autre numéro)"
+                />
               </Field>
 
               <Field label="Adresse" icon="📍">

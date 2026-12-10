@@ -1,3 +1,4 @@
+import { telephoneWhatsApp, numeroWaMe } from './telephoneWhatsApp';
 import { getOzonDp } from './ozonDp';
 const DEFAULT_TEMPLATES = {
   confirme: {
@@ -118,7 +119,9 @@ export function buildWhatsappMessage(order, status) {
     .replace(/\{city\}/g, order.recipient?.city || '')
     .replace(/\{address\}/g, order.recipient?.address || '');
 
-  const phone = order.recipient.phone.replace(/\s+/g, '').replace(/^0/, '212');
+  // Numéro WhatsApp de la cliente (champ dédié, autre numéro dans la note,
+  // sinon le principal) — certaines n'ont pas WhatsApp sur le numéro d'appel.
+  const phone = numeroWaMe(telephoneWhatsApp(order));
 
   return { phone, msg, name: order.recipient.name, orderId: order.id };
 }

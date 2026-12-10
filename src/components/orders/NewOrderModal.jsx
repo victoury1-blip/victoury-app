@@ -138,7 +138,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
   }, []);
   const { statuses } = useStatuses();
   const [form, setForm] = useState({
-    nom: '', telephone: '', ville: '', adresse: '', prix: '', livreur: livreurParDefaut(),
+    nom: '', telephone: '', whatsapp: '', ville: '', adresse: '', prix: '', livreur: livreurParDefaut(),
     // La quantité par produit part VIDE, pas de "1" pré-rempli : un "1" par
     // défaut se laisse traverser sans qu'on le regarde, et c'est justement
     // lui qui fausse le coût d'achat dans le Rapport de Profit dès que la
@@ -191,7 +191,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
       const id = generateVictId([...orders, ...createdOrders]);
       createdOrders.push({
         id,
-        recipient: { name: form.nom, phone: form.telephone, city: form.ville, address: form.adresse, delivery: form.livreur || null },
+        recipient: { name: form.nom, phone: form.telephone, ...(form.whatsapp.trim() ? { whatsapp: form.whatsapp.trim() } : {}), city: form.ville, address: form.adresse, delivery: form.livreur || null },
         product: { name: firstProd.name, size: firstProd.size, qty: firstProd.qty || 1, stock: 0 },
         products: form.products.map(p => ({ ...p })),
         price: parseFloat(form.prix) || 0,
@@ -253,6 +253,8 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
               </Field>
               <Field label="Téléphone" icon="📞">
                 <input value={form.telephone} onChange={(e) => u('telephone', e.target.value)} className={inputCls} placeholder="+212..." />
+                <input value={form.whatsapp} onChange={(e) => u('whatsapp', e.target.value)} inputMode="tel"
+                  className={`${inputCls} mt-1.5 text-sm`} placeholder="🟢 WhatsApp (si autre numéro)" />
               </Field>
               <Field label="Adresse" icon="📍">
                 <input value={form.adresse} onChange={(e) => u('adresse', e.target.value)} className={inputCls} placeholder="Adresse" />
