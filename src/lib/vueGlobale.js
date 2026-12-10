@@ -3,6 +3,7 @@
  * annulées ; totaux + taux ; top 10 villes et top 10 produits livrés. */
 import { dateCommande } from './rapportAnnuel';
 import { COLIS_PIPELINE_SET } from '../data/colisPipeline';
+import { estImportSheet } from './colisRetours';
 
 export const LIVREES = new Set(['livre', 'change', 'echange_recu']);
 export const ECHECS = new Set(['refuse', 'annule', 'retour', 'retour_recu', 'pret_retour', 'pas_rep_lv', 'injoignable']);
@@ -11,7 +12,9 @@ export const ECHECS = new Set(['refuse', 'annule', 'retour', 'retour_recu', 'pre
 export function estSortie(o) {
   if (!o || o.is_deleted || o.isDeleted) return false;
   // Colis historiques importés depuis Google Sheets : hors de cette vue.
-  if (o.recipient?.importe === 'sheet') return false;
+  // (même règle que Retours & Annulés : marque « sheet », codes MIMA…, ou
+  // code du tableur servant d'identifiant ET de code de suivi).
+  if (estImportSheet(o)) return false;
   return !!o.validated || COLIS_PIPELINE_SET.has(o.status) || LIVREES.has(o.status);
 }
 

@@ -27,6 +27,8 @@ describe('vue globale', () => {
     expect(v.topProduits[0]).toMatchObject({ nom: 'Ensemble Sport Noir', nb: 2 });
     expect(estSortie({ status: 'annule' })).toBe(false);
     expect(estSortie({ status: 'livre', validated: true, recipient: { importe: 'sheet' } })).toBe(false);
+    expect(estSortie({ id: 'MIMA1812', status: 'livre', validated: true, trackingNumber: 'X' })).toBe(false);
+    expect(estSortie({ id: 'VI01388', trackingNumber: 'VI01388', status: 'livre', validated: true })).toBe(true);
   });
 });
 
