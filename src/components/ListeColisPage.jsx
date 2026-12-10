@@ -3,7 +3,7 @@ import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import useDebounce from '../hooks/useDebounce';
 import { supabase } from '../lib/supabase';
 import Pagination, { paginate } from './Pagination';
-import { Search, X, ChevronDown, Check, Trash2, Phone, Pencil, Truck, User, Package, MapPin, Download, Printer, BookmarkPlus, Bookmark, Clock, ScanLine, Copy } from 'lucide-react';
+import { Search, X, ChevronDown, Check, Trash2, Phone, Pencil, Truck, User, Package, MapPin, Download, Printer, BookmarkPlus, Bookmark, Clock, ScanLine, Copy, RotateCcw } from 'lucide-react';
 import OrderModal from './OrderModal';
 import { buildWhatsappMessage } from '../lib/whatsappTemplates';
 import { openLabelPage } from './LabelPrint';
@@ -630,15 +630,19 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
   const isFilterActive = Object.values(appliedFilter).some(v => v !== '');
   function applyFilter() { setAppliedFilter({ ...filterForm }); setFilterOpen(false); }
   function resetFilter() { setFilterForm(emptyFilter); setAppliedFilter(emptyFilter); setLivreurOpen(false); }
-  // Re-clic sur « Liste des Colis » dans la barre latérale → actualiser (reset complet).
+  // Réinitialiser : recherche + filtres effacés, tous les colis à nouveau.
+  // Même effet qu'un re-clic sur « Liste des Colis » dans la barre latérale.
+  function reinitialiserVue() {
+    setSearch(''); setFilterForm(emptyFilter); setAppliedFilter(emptyFilter);
+    setPgPage(1); setSelected([]); setShowArchived(false); setFilterOpen(false);
+    try { localStorage.removeItem(CLE_VUE); } catch { /* ignore */ }
+    if (listeRef.current) listeRef.current.scrollTop = 0;
+    window.scrollTo({ top: 0 });
+  }
   useEffect(() => {
     const onReclick = (e) => {
       if (e.detail?.path && e.detail.path !== '/liste-colis') return;
-      setSearch(''); setFilterForm(emptyFilter); setAppliedFilter(emptyFilter);
-      setPgPage(1); setSelected([]); setShowArchived(false);
-      try { localStorage.removeItem(CLE_VUE); } catch { /* ignore */ }
-      if (listeRef.current) listeRef.current.scrollTop = 0;
-      window.scrollTo({ top: 0 });
+      reinitialiserVue();
     };
     window.addEventListener('route-reclick', onReclick);
     return () => window.removeEventListener('route-reclick', onReclick);
@@ -1115,6 +1119,12 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
           </button>
+          {(search || isFilterActive || showArchived) && (
+            <button onClick={reinitialiserVue} title="Réinitialiser : effacer la recherche et les filtres"
+              className="flex items-center gap-1 px-2.5 py-2 rounded-md border border-red-200 bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 transition-colors">
+              <RotateCcw size={14} /> Réinitialiser
+            </button>
+          )}
           <button onClick={() => exportColisCSV(colis)} className="p-2 rounded-lg border border-emerald-100 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors" title="Exporter CSV">
             <Download size={14} />
           </button>
