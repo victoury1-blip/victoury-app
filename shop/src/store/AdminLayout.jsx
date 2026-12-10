@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutGrid, Package, Layers, FileText, Ticket, Settings, Radio, Palette, ShoppingCart, Activity, Music2, Percent, LogOut, DownloadCloud, MessageSquareQuote, Image, Menu, X, MessageCircle, Star, Bell, BarChart3, Heart, Rocket, Clock, ShieldOff } from 'lucide-react';
+import { LayoutGrid, Package, Layers, FileText, Ticket, Settings, Radio, Palette, ShoppingCart, Activity, Music2, Percent, LogOut, MessageSquareQuote, Image, Menu, X, MessageCircle, Star, Bell, BarChart3, Heart, Rocket, Clock, ShieldOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { jouerSonCommande } from '../lib/sonCommande';
@@ -19,7 +19,6 @@ const LIENS = [
   { to: '/store/produits', label: 'Produits', icon: Package },
   { to: '/store/landing-pages', label: 'Landing pages', icon: Rocket },
   { to: '/store/collections', label: 'Collections', icon: Layers },
-  { to: '/store/import-woo', label: 'Importer WooCommerce', icon: DownloadCloud },
   { to: '/store/media', label: 'Médiathèque', icon: Image },
   { to: '/store/commandes', label: 'Commandes', icon: ShoppingCart },
   { to: '/store/reservations', label: 'Réservations', icon: Clock },
