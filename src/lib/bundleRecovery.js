@@ -32,5 +32,8 @@ export function nextRecoveryStep(attempts, sinceLastMs) {
    function » ferait recharger l'application sur de VRAIS bugs, qui
    disparaîtraient alors sans jamais être vus. */
 export function isStaleBundleError(msg) {
-  return /Loading chunk|dynamically imported module|module script failed|before initialization/i.test(String(msg || ''));
+  // « reading 'default' » : un import de page (React.lazy) a été neutralisé par
+  // vite:preloadError (preventDefault) et rendu undefined — même cause, un
+  // fichier d'une ancienne version introuvable après une mise en ligne.
+  return /Loading chunk|dynamically imported module|module script failed|before initialization|reading 'default'/i.test(String(msg || ''));
 }
