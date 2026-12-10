@@ -81,3 +81,16 @@ describe('nom et adresse plus souvent reconnus', () => {
     expect(r.adresse).toBe('Sidi Youssef Ben Ali');
   });
 });
+
+describe('mots d’adresse dans un nom', () => {
+  it('« hay » dans Souhayla n’est pas une adresse', () => {
+    const r = analyserMessageClient('El ajaj souhayla\nAvenue Abdelmoumen Hassan\nRabat\n0601528284', { villes: ['Rabat'] });
+    expect(r.nom).toBe('El ajaj souhayla');
+    expect(r.adresse).toBe('Avenue Abdelmoumen Hassan');
+    expect(r.ville).toBe('Rabat');
+    expect(r.telephone).toBe('0601528284');
+  });
+  it('Charlotte / Bruel restent des noms', () => {
+    expect(analyserMessageClient('Charlotte Bruel\nCasablanca\n0612345678', { villes: ['Casablanca'] }).nom).toBe('Charlotte Bruel');
+  });
+});

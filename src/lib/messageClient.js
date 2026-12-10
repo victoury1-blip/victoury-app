@@ -120,13 +120,16 @@ export function trouverProduit(texte, produits = [], couleur = trouverCouleur(te
 }
 
 const PREFIXES_NOM = /(?:^|\s)(?:سميتي|اسمي|الاسم|السميه|السمية|smiti|smiya|ismi|esmi|nom|name|je m appelle|ana)\s*[:=]?\s*/iu;
-const MOTS_ADRESSE = /(حي|زنقه|زنقة|درب|رقم|شارع|اقامه|اقامة|عماره|عمارة|دوار|بلوك|تجزئه|تجزئة|hay|derb|zan9a|zanqa|rue|avenue|av\b|bd\b|boulevard|quartier|residence|lot|lotissement|imm|immeuble|appt|douar|bloc|n°|numero)/iu;
+/* Mots entiers seulement : « hay » ne doit pas se trouver dans « Souhayla »,
+   ni « lot » dans « Charlotte », ni « rue » dans « Bruel ». */
+const motsEntiers = (liste) => new RegExp(`(?<![\\p{L}])(?:${liste})(?![\\p{L}])`, 'iu');
+const MOTS_ADRESSE = motsEntiers('حي|زنقه|زنقة|درب|رقم|شارع|اقامه|اقامة|عماره|عمارة|دوار|بلوك|تجزئه|تجزئة|hay|derb|zan9a|zanqa|rue|avenue|av|bd|boulevard|quartier|qu|residence|résidence|lot|lotissement|imm|immeuble|appt|apt|douar|bloc|n°|numero|numéro|secteur|cite|cité');
 
 /* Repères d'adresse (« مسجد ثريا », « قرب الصيدلية », « près de l'école ») :
    une ligne qui en contient un fait partie de l'adresse, jamais du nom. */
-const MOTS_REPERE = /(مسجد|جامع|قرب|جنب|حدا|حدى|مقابل|قباله|قبالت|مدرسه|مدرسة|صيدليه|صيدلية|سوق|محطه|محطة|مقهى|قهوه|حمام|فران|مستشفى|سبيطار|بنك|بريد|حانوت|كراج|9rib|qrib|bjanb|janb|hda|pres|près|a cote|à côté|en face|mosquee|mosquée|ecole|école|pharmacie|cafe|café|souk|station|hopital|hôpital|banque|poste)/iu;
+const MOTS_REPERE = motsEntiers('مسجد|جامع|قرب|جنب|حدا|حدى|مقابل|قباله|قبالت|مدرسه|مدرسة|صيدليه|صيدلية|سوق|محطه|محطة|مقهى|قهوه|حمام|فران|مستشفى|سبيطار|بنك|بريد|حانوت|كراج|9rib|qrib|bjanb|janb|hda|pres|près|a cote|à côté|en face|mosquee|mosquée|ecole|école|pharmacie|cafe|café|souk|station|hopital|hôpital|banque|poste');
 const SALUTATION = /^(salam|slm|bonjour|bonsoir|سلام|السلام|مرحبا|hello|salut|merci|شكرا|بسلامه)/iu;
-const MOTS_COMMANDE = /(ensemble|hijab|حجاب|طقم|تقم|بغيت|bghit|commande|كوموند|taille|مقاس|قياس|couleur|لون|pack|جوج|قطعه|قطعة)/iu;
+const MOTS_COMMANDE = motsEntiers('ensemble|hijab|حجاب|طقم|تقم|بغيت|bghit|commande|كوموند|taille|مقاس|قياس|couleur|لون|pack|جوج|قطعه|قطعة');
 
 /** Type de chaque ligne d'un message sur plusieurs lignes (formulaire recopié). */
 function classerLignes(texte, villes = []) {
