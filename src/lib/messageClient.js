@@ -122,8 +122,32 @@ export function trouverProduit(texte, produits = [], couleur = trouverCouleur(te
 const PREFIXES_NOM = /(?:^|\s)(?:سميتي|اسمي|الاسم|السميه|السمية|smiti|smiya|ismi|esmi|nom|name|je m appelle|ana)\s*[:=]?\s*/iu;
 const MOTS_ADRESSE = /(حي|زنقه|زنقة|درب|رقم|شارع|اقامه|اقامة|عماره|عمارة|دوار|بلوك|تجزئه|تجزئة|hay|derb|zan9a|zanqa|rue|avenue|av\b|bd\b|boulevard|quartier|residence|lot|lotissement|imm|immeuble|appt|douar|bloc|n°|numero)/iu;
 
+/* Repères d'adresse (« مسجد ثريا », « قرب الصيدلية », « près de l'école ») :
+   une ligne qui en contient un fait partie de l'adresse, jamais du nom. */
+const MOTS_REPERE = /(مسجد|جامع|قرب|جنب|حدا|حدى|مقابل|قباله|قبالت|مدرسه|مدرسة|صيدليه|صيدلية|سوق|محطه|محطة|مقهى|قهوه|حمام|فران|مستشفى|سبيطار|بنك|بريد|حانوت|كراج|9rib|qrib|bjanb|janb|hda|pres|près|a cote|à côté|en face|mosquee|mosquée|ecole|école|pharmacie|cafe|café|souk|station|hopital|hôpital|banque|poste)/iu;
+const SALUTATION = /^(salam|slm|bonjour|bonsoir|سلام|السلام|مرحبا|hello|salut|merci|شكرا|بسلامه)/iu;
+const MOTS_COMMANDE = /(ensemble|hijab|حجاب|طقم|تقم|بغيت|bghit|commande|كوموند|taille|مقاس|قياس|couleur|لون|pack|جوج|قطعه|قطعة)/iu;
+
+/** Type de chaque ligne d'un message sur plusieurs lignes (formulaire recopié). */
+function classerLignes(texte, villes = []) {
+  return String(texte || '').split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+    const t = chiffresLatins(l);
+    const sansTel = t.replace(/(?:\+|00)?\s*212[\s.-]*0?[\s.-]*[5-7](?:[\s.-]*\d){8}|(?<!\d)0[\s.-]*[5-7](?:[\s.-]*\d){8}(?!\d)/g, '').trim();
+    const mots = normaliser(sansTel).split(' ').filter(Boolean);
+    let type = 'autre';
+    if (extraireTelephone(l) && sansTel.replace(/[^\p{L}]/gu, '').length < 3) type = 'tel';
+    else if (SALUTATION.test(normaliser(l))) type = 'salut';
+    else if (MOTS_ADRESSE.test(l) || MOTS_REPERE.test(l)) type = 'adresse';
+    else if (trouverVille(l, villes) && mots.length <= 3) type = 'ville';
+    else if (MOTS_COMMANDE.test(normaliser(l)) || trouverTaille(l) || (trouverCouleur(l) && mots.length <= 3)) type = 'commande';
+    else if (/\d/.test(sansTel)) type = 'adresse';
+    else if (mots.length >= 1 && mots.length <= 4 && sansTel.length <= 40) type = 'nom';
+    return { ligne: l, type };
+  });
+}
+
 /** Nom : après « سميتي / smiti / nom: … », sinon une première ligne courte sans chiffres. */
-export function trouverNom(texte) {
+export function trouverNom(texte, villes = []) {
   const lignes = String(texte || '').split(/\n+/).map(l => l.trim()).filter(Boolean);
   for (const l of lignes) {
     const m = l.match(PREFIXES_NOM);
@@ -132,6 +156,12 @@ export function trouverNom(texte) {
       const mots = reste.split(/\s+/).filter(Boolean).slice(0, 3);
       if (mots.length) return mots.join(' ');
     }
+  }
+  // Plusieurs lignes : la première qui ressemble à un nom (ni ville, ni
+  // téléphone, ni adresse, ni commande) — même si elle n'est pas en tête.
+  if (lignes.length > 1) {
+    const n = classerLignes(texte, villes).find(x => x.type === 'nom');
+    if (n) return n.ligne;
   }
   const premiere = lignes[0] || '';
   if (lignes.length > 1 && premiere.length <= 30 && !/\d/.test(chiffresLatins(premiere)) && !MOTS_ADRESSE.test(premiere)
@@ -142,7 +172,7 @@ export function trouverNom(texte) {
 }
 
 /** Adresse : la ligne qui ressemble à une adresse (حي، زنقة، rue…), sans le téléphone. */
-export function trouverAdresse(texte) {
+export function trouverAdresse(texte, villes = []) {
   const lignes = String(texte || '').split(/\n+/).map(l => l.trim()).filter(Boolean);
   const nettoyer = (l) => chiffresLatins(l)
     .replace(/(?:\+|00)?\s*212[\s.-]*0?[\s.-]*[5-7](?:[\s.-]*\d){8}|(?<!\d)0[\s.-]*[5-7](?:[\s.-]*\d){8}(?!\d)/g, '')
@@ -150,11 +180,23 @@ export function trouverAdresse(texte) {
     .replace(/(?:العنوان|adresse|adress|l3onwan|lanwan)\s*[:=]?\s*/iu, '')
     .replace(/\s+/g, ' ').replace(/^[\s,،.:-]+|[\s,،.:-]+$/g, '');
   const l = lignes.find(x => MOTS_ADRESSE.test(x) || /(?:العنوان|adresse)\s*[:=]/iu.test(x));
+  const repere = lignes.filter(x => !MOTS_ADRESSE.test(x) && MOTS_REPERE.test(x));
   if (l) {
     // Ligne avec des virgules (tout le message sur une ligne) : seulement le
     // morceau qui porte l'adresse, pas le nom ni la commande.
     const bout = l.split(/[,،]/).map(x => x.trim()).find(x => MOTS_ADRESSE.test(x) || /(?:العنوان|adresse)\s*[:=]/iu.test(x));
-    return nettoyer(bout || l) || null;
+    // Un repère sur une autre ligne (« مسجد ثريا ») complète l'adresse.
+    return [nettoyer(bout || l), ...repere.map(nettoyer)].filter(Boolean).join(' - ') || null;
+  }
+  // Plusieurs lignes sans mot d'adresse classique : les lignes de repère
+  // (« مسجد ثريا ») ou avec des chiffres (« Ibissat 2 »), plus une 2ᵉ ligne
+  // « nom » (souvent le quartier), jointes.
+  if (lignes.length > 1) {
+    const cl = classerLignes(texte, villes);
+    const premierNom = cl.findIndex(x => x.type === 'nom');
+    const morceauxAdr = cl.filter((x, i) => x.type === 'adresse' || (x.type === 'nom' && i !== premierNom) || (x.type === 'autre'))
+      .map(x => nettoyer(x.ligne)).filter(Boolean);
+    if (morceauxAdr.length) return morceauxAdr.join(' - ');
   }
   // Une seule ligne : le morceau qui contient un mot d'adresse.
   const morceaux = String(texte || '').split(/[,،\n]/).map(x => x.trim());
@@ -166,10 +208,10 @@ export function trouverAdresse(texte) {
 export function analyserMessageClient(texte, { villes = [], produits = [] } = {}) {
   const couleur = trouverCouleur(texte);
   return {
-    nom: trouverNom(texte),
+    nom: trouverNom(texte, villes),
     telephone: extraireTelephone(texte),
     ville: trouverVille(texte, villes),
-    adresse: trouverAdresse(texte),
+    adresse: trouverAdresse(texte, villes),
     taille: trouverTaille(texte),
     couleur,
     produit: trouverProduit(texte, produits, couleur),

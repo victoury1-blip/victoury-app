@@ -59,3 +59,25 @@ describe('message WhatsApp → commande', () => {
     expect(trouverCouleur('بغيت لون رمادي')).toBe('Gris');
   });
 });
+
+describe('nom et adresse plus souvent reconnus', () => {
+  const villes2 = ['Tanger', 'Casablanca', 'Marrakech'];
+  it('nom pas en tête, repère comme adresse', () => {
+    const r = analyserMessageClient('3XL\nRomayssae\nTanger\n0773543011\nمسجد ثريا', { villes: villes2 });
+    expect(r.nom).toBe('Romayssae');
+    expect(r.ville).toBe('Tanger');
+    expect(r.adresse).toBe('مسجد ثريا');
+    expect(r.taille).toBe('3XL');
+  });
+  it('nom et quartier en arabe', () => {
+    const r = analyserMessageClient('رميصاء الادريسي\nطنجة\n0773543011\nبني مكادة قرب المسجد', { villes: villes2 });
+    expect(r.nom).toBe('رميصاء الادريسي');
+    expect(r.ville).toBe('Tanger');
+    expect(r.adresse).toContain('بني مكادة');
+  });
+  it('salutation ignorée, quartier sans mot-clé', () => {
+    const r = analyserMessageClient('Salam\nFatima Zahra\nMarrakech\nSidi Youssef Ben Ali\n0612345678', { villes: villes2 });
+    expect(r.nom).toBe('Fatima Zahra');
+    expect(r.adresse).toBe('Sidi Youssef Ben Ali');
+  });
+});
