@@ -12,7 +12,9 @@ export function getPhoneColors() {
    sert bien au-delà de ce composant. Réexportée ici pour les appels existants. */
 export { normalizePhone };
 
-export default function PhoneChip({ phone, allOrders }) {
+/* `whatsapp` : numéro WhatsApp de la cliente s'il diffère (champ WhatsApp
+   ou autre numéro dans la note) — le bouton WhatsApp ouvre celui-là. */
+export default function PhoneChip({ phone, allOrders, whatsapp }) {
   const [open, setOpen] = useState(false);
   if (!phone) return null;
   const np = normalizePhone(phone);
@@ -39,7 +41,7 @@ export default function PhoneChip({ phone, allOrders }) {
       >
         {np}
       </button>
-      {open && <ContactModal phone={np} onClose={() => setOpen(false)} />}
+      {open && <ContactModal phone={np} whatsapp={whatsapp} onClose={() => setOpen(false)} />}
     </>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { telephoneWhatsApp } from '../lib/telephoneWhatsApp';
 import { isAffiliateSource, platformOfSource, platformOf } from '../lib/affiliatePlatforms';
 import useDebounce from '../hooks/useDebounce';
 import useSearchShortcut from '../hooks/useSearchShortcut';
@@ -1117,7 +1118,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                   <button onClick={() => setCustomerHistory(order.recipient.phone)} className="text-base font-bold text-gray-900 max-w-[220px] truncate hover:text-blue-600 hover:underline cursor-pointer text-left">{order.recipient.name}</button>
                   <div className="text-sm text-gray-500 mt-0.5 break-words">{order.recipient.address}</div>
                   <div className="text-sm font-bold text-gray-800">{order.recipient.city}</div>
-                  <PhoneChip phone={order.recipient.phone} allOrders={externalOrders} />
+                  <PhoneChip phone={order.recipient?.phone} whatsapp={telephoneWhatsApp(order)} allOrders={externalOrders} />
                   {order.recipient.delivery && (
                     <div className="mt-1.5 flex items-center gap-1 text-xs font-medium text-gray-500">
                       {/* Camion = livraison Ozon uniquement ; livreur personnel = icône personne. */}
@@ -1340,7 +1341,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                   <div className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
                     <MapPin size={10} className="text-gray-400" />{order.recipient?.city}
                   </div>
-                  <PhoneChip phone={order.recipient?.phone} allOrders={externalOrders} />
+                  <PhoneChip phone={order.recipient?.phone} whatsapp={telephoneWhatsApp(order)} allOrders={externalOrders} />
                 </div>
                 <div className="text-right shrink-0">
                   <span className="font-extrabold text-lg text-gray-900">

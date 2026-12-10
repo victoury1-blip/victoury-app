@@ -1,4 +1,5 @@
 import { recupererLivreurOzon } from '../lib/ozonLivreur';
+import { telephoneWhatsApp } from '../lib/telephoneWhatsApp';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import useDebounce from '../hooks/useDebounce';
 import { supabase } from '../lib/supabase';
@@ -1394,7 +1395,7 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                     <div className="text-base font-bold text-gray-900 break-words">{o.recipient.name}</div>
                     <div className="text-sm text-gray-500 mt-0.5 break-words">{o.recipient.address}</div>
                     <div className="text-sm font-bold text-gray-800">{o.recipient.city}</div>
-                    <PhoneChip phone={o.recipient.phone} allOrders={orders} />
+                    <PhoneChip phone={o.recipient?.phone} whatsapp={telephoneWhatsApp(o)} allOrders={orders} />
                     {/* Le camion identifie une livraison OZON. Un livreur PERSONNEL
                         (ex. Mohamed Afkyr) n'a rien à voir avec Ozon : icône personne. */}
                     {delivery !== '—' && (

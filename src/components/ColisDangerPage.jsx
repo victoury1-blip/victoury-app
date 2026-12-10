@@ -128,7 +128,7 @@ export default function ColisDangerPage({ orders, setOrders }) {
                 </div>
                 <p className="mt-2 font-semibold text-gray-900">{o.recipient?.name || 'Client'}</p>
                 <p className="text-sm text-gray-500">{o.recipient?.city}{o.recipient?.address ? ` — ${o.recipient.address}` : ''}</p>
-                {o.recipient?.phone && <div className="mt-1"><PhoneChip phone={o.recipient.phone} allOrders={orders} /></div>}
+                {o.recipient?.phone && <div className="mt-1"><PhoneChip phone={o.recipient?.phone} whatsapp={telephoneWhatsApp(o)} allOrders={orders} /></div>}
                 {prods.map((p, i) => (
                   <p key={i} className="text-sm mt-1">
                     <span className="font-semibold" style={{ color: couleurProduit(p.name) }}>{p.name}</span>

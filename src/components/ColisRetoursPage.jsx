@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { telephoneWhatsApp } from '../lib/telephoneWhatsApp';
 import { Search, PackageX, CheckCircle2, AlertTriangle, Truck, Package } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
@@ -266,7 +267,7 @@ export default function ColisRetoursPage({ orders, setOrders }) {
                     <td className="px-4 py-3 font-mono text-xs font-bold text-gray-700 whitespace-nowrap">{o.trackingNumber || o.id}</td>
                     <td className="px-4 py-3">
                       <div className="font-semibold text-gray-800">{o.recipient?.name || '—'}</div>
-                      {o.recipient?.phone && <PhoneChip phone={o.recipient.phone} allOrders={orders} />}
+                      {o.recipient?.phone && <PhoneChip phone={o.recipient?.phone} whatsapp={telephoneWhatsApp(o)} allOrders={orders} />}
                     </td>
                     <td className="px-4 py-3 text-gray-600">{o.recipient?.city || '—'}</td>
                     <td className="px-4 py-3 text-gray-700 text-sm">
