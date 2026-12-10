@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { prixParDefaut, livreurParDefaut } from '../../lib/defautsCommande';
+import { noteAvecWhatsApp } from '../../lib/telephoneWhatsApp';
 import { X, Plus, Check, Trash2 } from 'lucide-react';
 import { useStatuses } from '../../contexts/StatusContext';
 import { loadProducts, loadProductsRemote, SIZE_OPTIONS, NUMERIC_SIZES } from '../../data/products';
@@ -198,7 +199,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
         status: form.status || 'nouveau',
         echange: !!form.echange,
         note: form.noteInterne || '',
-        noteLivraison: form.noteLivraison || '',
+        noteLivraison: noteAvecWhatsApp(form.noteLivraison, form.whatsapp),
         dateAdded: t, dateUpdated: t, validated: false,
       });
     }
@@ -254,7 +255,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
               <Field label="Téléphone" icon="📞">
                 <input value={form.telephone} onChange={(e) => u('telephone', e.target.value)} className={inputCls} placeholder="+212..." />
                 <input value={form.whatsapp} onChange={(e) => u('whatsapp', e.target.value)} inputMode="tel"
-                  className={`${inputCls} mt-1.5 text-sm`} placeholder="🟢 WhatsApp (si autre numéro)" />
+                  className={`${inputCls} mt-1.5 text-sm !bg-green-50 !border-green-200 placeholder:text-green-700/50`} placeholder="WhatsApp (si autre numéro)" />
               </Field>
               <Field label="Adresse" icon="📍">
                 <input value={form.adresse} onChange={(e) => u('adresse', e.target.value)} className={inputCls} placeholder="Adresse" />

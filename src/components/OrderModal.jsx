@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { noteAvecWhatsApp } from '../lib/telephoneWhatsApp';
 import { X, Check, Plus, Trash2 } from 'lucide-react';
 import { useStatuses } from '../contexts/StatusContext';
 import { loadProducts, SIZE_OPTIONS, NUMERIC_SIZES } from '../data/products';
@@ -157,6 +158,8 @@ export default function OrderModal({ order, onClose, onSave }) {
         ...form,
         product: form.products[0] || form.product,
         note: form.noteInterne,
+        // Numéro WhatsApp saisi → aussi dans la note livraison (pour le livreur).
+        noteLivraison: noteAvecWhatsApp(form.noteLivraison, form.recipient.whatsapp),
       };
       onSave(updated);
       toast.success('Commande enregistrée');
@@ -246,8 +249,8 @@ export default function OrderModal({ order, onClose, onSave }) {
                   value={form.recipient.whatsapp || ''}
                   onChange={(e) => updateRecipient('whatsapp', e.target.value)}
                   inputMode="tel"
-                  className={`${inputCls} mt-1.5 text-sm`}
-                  placeholder="🟢 WhatsApp (si autre numéro)"
+                  className={`${inputCls} mt-1.5 text-sm !bg-green-50 !border-green-200 placeholder:text-green-700/50`}
+                  placeholder="WhatsApp (si autre numéro)"
                 />
               </Field>
 

@@ -17,3 +17,12 @@ describe('numéro WhatsApp', () => {
     expect(numeroDansNote('VICT01375 249 DH', '0600000000')).toBe('');
   });
 });
+
+import { noteAvecWhatsApp } from '../lib/telephoneWhatsApp';
+describe('note livraison WhatsApp', () => {
+  it('ajoute, remplace, retire', () => {
+    expect(noteAvecWhatsApp('', '06 61 42 33 54')).toBe('Numéro WhatsApp : 0661423354');
+    expect(noteAvecWhatsApp('Appeler avant\nNuméro WhatsApp : 0600000000', '0661423354')).toBe('Appeler avant\nNuméro WhatsApp : 0661423354');
+    expect(noteAvecWhatsApp('Appeler avant', '')).toBe('Appeler avant');
+  });
+});

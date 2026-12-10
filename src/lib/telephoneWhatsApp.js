@@ -37,3 +37,14 @@ export function numeroWaMe(tel) {
   const n = numeroLocal(tel);
   return n ? '212' + n.slice(1) : String(tel || '').replace(/\D/g, '');
 }
+
+/** Note livraison avec la ligne « Numéro WhatsApp : 06… » (ajoutée ou
+ *  remplacée quand un numéro WhatsApp est saisi). */
+export function noteAvecWhatsApp(note, whatsapp) {
+  // Pas de numéro WhatsApp saisi : la note reste telle quelle.
+  if (!numeroLocal(whatsapp)) return String(note || '');
+  const sans = String(note || '').split('\n').filter(l => !/^\s*num[ée]ro whatsapp\s*:/i.test(l)).join('\n').trim();
+  const n = numeroLocal(whatsapp);
+  if (!n) return sans;
+  return [sans, `Numéro WhatsApp : ${n}`].filter(Boolean).join('\n');
+}
