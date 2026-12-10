@@ -10,7 +10,7 @@ import AvisProduit, { ResumeAvis } from '../components/AvisProduit';
 import GarantiesGrid from '../components/GarantiesGrid';
 import CarrouselProduits from '../components/CarrouselProduits';
 import { useLang } from '../lib/i18n';
-import { miniature, surErreurMiniature } from '../lib/img';
+import { miniature, surErreurMiniature, miniatureHero } from '../lib/img';
 import { IconeWhatsApp } from '../components/icons';
 import { numeroWhatsApp } from '../lib/commande';
 import LandingVente from '../components/LandingVente';
@@ -318,9 +318,18 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
                   // au-dessus/dessous ou de chaque côté. Ce fond est le même gris que
                   // le studio des photos produits (plutôt que bg-sand, crème) : la
                   // bande se fond dans la photo au lieu de trancher avec elle.
-                  ? <img src={img.url} alt={altPropre(img.alt) || produit.name} className="w-full h-full object-contain cursor-zoom-in"
-                      loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined}
-                      onClick={() => { setZoomNiveau(1); setZoomOuvert(true); }} />
+                  // Sur téléphone : la version 960 px (« -hero », créée à chaque
+                  // dépôt de photo) au lieu de l'originale 1600 px — ~100 Kio
+                  // de moins sur la photo principale (PageSpeed : LCP).
+                  // Photo ancienne sans cette version : retour à l'originale.
+                  ? <picture className="block w-full h-full">
+                      <source media="(max-width: 1023px)" srcSet={miniatureHero(img.url)} />
+                      <img src={img.url} alt={altPropre(img.alt) || produit.name} className="w-full h-full object-contain cursor-zoom-in"
+                        loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined}
+                        onError={(e) => { const el = e.currentTarget; if (el.dataset.repli) return; el.dataset.repli = '1';
+                          el.parentElement?.querySelectorAll('source').forEach(x => x.remove()); el.src = img.url; }}
+                        onClick={() => { setZoomNiveau(1); setZoomOuvert(true); }} />
+                    </picture>
                   : <div className="w-full h-full grid place-items-center text-gray-300 text-xs">{t('photoAVenir')}</div>}
               </div>
             ))}

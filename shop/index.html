@@ -82,7 +82,15 @@
             var pp = lire('select=' + encodeURIComponent(P) + '&slug=eq.' + encodeURIComponent(slugP) + '&status=eq.Actif');
             window.__precharge = { type: 'produit', slug: slugP, promise: pp };
             // Grande photo de la fiche (pas de vignette) — sauf si une vidéo passe en premier.
-            pp.then(function (d) { if (d[0] && !d[0].video_url) precharger(premiere(d[0])); }).catch(function () {});
+            // Sur téléphone, la version 960 px (« -hero ») — celle qu'affiche la fiche.
+            pp.then(function (d) {
+              if (!d[0] || d[0].video_url) return;
+              var u = premiere(d[0]);
+              if (u && window.matchMedia && matchMedia('(max-width: 1023px)').matches && u.indexOf('/storage/v1/object/public/boutique/') >= 0) {
+                u = u.replace(/\.[^./]+$/, '-hero.webp');
+              }
+              precharger(u);
+            }).catch(function () {});
           }
         } catch (e) { /* jamais bloquant : catalog.js refait la requête */ }
       })();
