@@ -12,9 +12,8 @@ import { A_CONFIRMER_STATUSES, EN_SUIVI_STATUSES, ANNULE_STATUSES } from './coli
 
 export const ORDER_TABS = [
   { id: 'a_confirmer', label: 'À Confirmer', statuses: A_CONFIRMER_STATUSES },
-  /* Réservations du site (taille en rupture, arrivage attendu) : mêmes
-     commandes « nouveau », mais à part tant que la marchandise n'est pas là. */
-  { id: 'reserve', label: 'Réservé', statuses: ['nouveau'], reserve: true },
+  /* Onglet « Réservé » retiré à la demande : les réservations du site se
+     gèrent uniquement dans /store/reservations (boutique). */
   { id: 'en_suivi', label: 'En Suivi', statuses: EN_SUIVI_STATUSES, noBadge: true }, // compteur masqué à la demande (trop gros pour aider)
   { id: 'reporter', label: 'Reporté', statuses: ['reporter'] },
   { id: 'confirme', label: 'Confirmé', statuses: ['confirme'] },
