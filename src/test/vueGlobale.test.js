@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { vueGlobale, cleVille, estSortie } from '../lib/vueGlobale';
+import { vueGlobale, cleVille, estSortie, cleProduit } from '../lib/vueGlobale';
 
 describe('vue globale', () => {
   it('regroupe les orthographes de Casablanca', () => {
@@ -27,5 +27,17 @@ describe('vue globale', () => {
     expect(v.topProduits[0]).toMatchObject({ nom: 'Ensemble Sport Noir', nb: 2 });
     expect(estSortie({ status: 'annule' })).toBe(false);
     expect(estSortie({ status: 'livre', validated: true, recipient: { importe: 'sheet' } })).toBe(false);
+  });
+});
+
+describe('produits regroupés', () => {
+  it('Sporte / Sport, casse et espaces', () => {
+    expect(cleProduit('Ensemble Sporte Noir')).toBe(cleProduit('ensemble sport  noir'));
+    const v = vueGlobale([
+      { status: 'livre', validated: true, products: [{ name: 'Ensemble Sport Noir', qty: 1 }] },
+      { status: 'livre', validated: true, products: [{ name: 'Ensemble Sport Noir', qty: 1 }] },
+      { status: 'livre', validated: true, products: [{ name: 'Ensemble Sporte Noir', qty: 1 }] },
+    ]);
+    expect(v.topProduits).toEqual([{ nom: 'Ensemble Sport Noir', nb: 3, pct: 100 }]);
   });
 });

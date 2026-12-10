@@ -28,12 +28,21 @@ export function cleVille(v) {
 
 const joli = (k) => k.replace(/(^|\s)\S/g, c => c.toUpperCase());
 
+/** Clé de regroupement d'un produit : « Ensemble Sporte Noir » / « ensemble
+ *  sport noir » / « Ensemble Sport  Noir » → même produit. */
+export function cleProduit(nom) {
+  return sansAccents(nom).toLowerCase()
+    .replace(/\bsporte\b/g, 'sport')
+    .replace(/[-_.]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 const cleJour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function vueGlobale(orders) {
   const parJour = new Map();
   const villes = new Map();
   const produits = new Map();
+  const noms = new Map();
   let sorties = 0, livrees = 0, echecs = 0;
 
   for (const o of orders || []) {
@@ -58,7 +67,13 @@ export function vueGlobale(orders) {
       const lignes = (o.products?.length ? o.products : [o.product]).filter(p => p?.name);
       for (const p of lignes) {
         const nom = String(p.name).trim();
-        produits.set(nom, (produits.get(nom) || 0) + (Number(p.qty) || 1));
+        const k = cleProduit(nom);
+        if (!k) continue;
+        produits.set(k, (produits.get(k) || 0) + (Number(p.qty) || 1));
+        // Nom affiché : l'orthographe la plus fréquente de ce produit.
+        const v = noms.get(k) || new Map();
+        v.set(nom, (v.get(nom) || 0) + 1);
+        noms.set(k, v);
       }
     }
   }
@@ -75,6 +90,6 @@ export function vueGlobale(orders) {
     tauxEchec: sorties ? Math.round((echecs / sorties) * 100) : 0,
     jours,
     topVilles: top(villes, 10, joli),
-    topProduits: top(produits, 10),
+    topProduits: top(produits, 10, (k) => [...(noms.get(k) || new Map([[k, 1]])).entries()].sort((a, b) => b[1] - a[1])[0][0]),
   };
 }
