@@ -332,7 +332,7 @@ export default function OzoneModal({ order, orders = [], onClose, onSuccess }) {
             </div>
             <div>
               <h2 className="font-bold text-gray-900 text-base">Envoyer à Ozon Express</h2>
-              <p className="text-xs text-gray-400">{order.id}</p>
+              <p className="text-xs text-gray-400">{order.trackingNumber || order.id}</p>
             </div>
           </div>
           <button onClick={onClose} aria-label="Fermer" className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400">
