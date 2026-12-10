@@ -26,5 +26,6 @@ describe('vue globale', () => {
     expect(v.topVilles[0]).toEqual({ nom: 'Casablanca', nb: 2, pct: 100 });
     expect(v.topProduits[0]).toMatchObject({ nom: 'Ensemble Sport Noir', nb: 2 });
     expect(estSortie({ status: 'annule' })).toBe(false);
+    expect(estSortie({ status: 'livre', validated: true, recipient: { importe: 'sheet' } })).toBe(false);
   });
 });

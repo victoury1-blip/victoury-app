@@ -10,6 +10,8 @@ export const ECHECS = new Set(['refuse', 'annule', 'retour', 'retour_recu', 'pre
 /** Commande partie chez le livreur (validée ou dans le circuit colis). */
 export function estSortie(o) {
   if (!o || o.is_deleted || o.isDeleted) return false;
+  // Colis historiques importés depuis Google Sheets : hors de cette vue.
+  if (o.recipient?.importe === 'sheet') return false;
   return !!o.validated || COLIS_PIPELINE_SET.has(o.status) || LIVREES.has(o.status);
 }
 
