@@ -3,7 +3,7 @@ import { enregistrerVueProduit } from '../lib/visites';
 import { useParams } from 'react-router-dom';
 import { ChevronDown, ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
 import { fmtPrix, fmtMontant, prixLot, remiseQuantiteGroupee } from '../lib/pricing';
-import { chargerProduit, chargerCouleurs, chargerProduitsLies, chargerRuptures, chargerCollectionAvecTailles } from '../lib/catalog';
+import { chargerProduit, chargerCouleurs, chargerProduitsLies, chargerRuptures } from '../lib/catalog';
 import { paliersEffectifs } from '../lib/remises';
 import { trackPixel, trackTikTok, trackGA4, envoyerTikTokCAPI, cookieTtpPourTikTok, idEvenement } from '../lib/pixel';
 import AvisProduit, { ResumeAvis } from '../components/AvisProduit';
@@ -21,7 +21,6 @@ import { reservationProduit, reservationTaille, dateDispo } from '../lib/precomm
 import { useSeo, jsonLdProduit } from '../lib/seo';
 import { estReelle, altPropre } from '../lib/photoReelle';
 import FicheEntretien from '../components/FicheEntretien';
-import { couleursMemeModele } from '../lib/couleursModele';
 
 function Accordeon({ titre, children }) {
   const { lang } = useLang();
@@ -91,10 +90,9 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
         // celui qui veut une autre taille n'a qu'à cliquer dessus.
         setTaille(tailleParDefaut(p));
         setPhotoActive(0);
-        // Couleurs reliées en groupe ; sinon les autres couleurs du même
-        // modèle dans la collection (« Ensemble Sport Noir / Rose… »).
-        const cs = p?.group_id ? await chargerCouleurs(p.group_id)
-          : p?.collection_id ? couleursMemeModele(p, await chargerCollectionAvecTailles(p.collection_id).catch(() => [])) : [];
+        // Pastilles de couleur : seulement pour les produits reliés en groupe
+        // (le repli « même modèle dans la collection » a été retiré à la demande).
+        const cs = p?.group_id ? await chargerCouleurs(p.group_id) : [];
         setCouleurs(cs);
         const lies = p ? await chargerProduitsLies(p.collection_id, p.id) : [];
         setProduitsLies(lies);

@@ -143,8 +143,10 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
     // défaut se laisse traverser sans qu'on le regarde, et c'est justement
     // lui qui fausse le coût d'achat dans le Rapport de Profit dès que la
     // vraie quantité est différente. Vide oblige à taper un chiffre.
-    products: [{ name: '', size: '', qty: '' }],
-    status: 'nouveau', qty: 1, echange: false, noteInterne: '', noteLivraison: '',
+    // Quantité 1 par défaut (à changer si la cliente prend plusieurs pièces).
+    products: [{ name: '', size: '', qty: 1 }],
+    // Commande saisie à la main = déjà confirmée avec la cliente.
+    status: 'confirme', qty: 1, echange: false, noteInterne: '', noteLivraison: '',
   });
   function u(k, v) { setForm((p) => ({ ...p, [k]: v })); }
   function updateProduct(idx, field, value) {
@@ -154,7 +156,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
       return { ...p, products };
     });
   }
-  function addProduct() { setForm(p => ({ ...p, products: [...p.products, { name: '', size: '', qty: '' }] })); }
+  function addProduct() { setForm(p => ({ ...p, products: [...p.products, { name: '', size: '', qty: 1 }] })); }
   function removeProduct(idx) { setForm(p => ({ ...p, products: p.products.filter((_, i) => i !== idx) })); }
 
   // Un livreur choisi = une commande sur le point de partir : c'est le
