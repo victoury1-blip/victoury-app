@@ -276,7 +276,14 @@ function Vitrine() {
       if (fait) return;
       fait = true;
       evenements.forEach(e => window.removeEventListener(e, lancer));
-      fn();
+      // PAS pendant le geste lui-même : exécuter ~800 ms de scripts tiers au
+      // moment précis où la cliente touche l'écran retardait la réponse à
+      // ce toucher (Search Console : « INP dépasse 200 ms »). On laisse le
+      // navigateur répondre d'abord, puis on charge quand il est libre.
+      const plusTard = () => (window.requestIdleCallback
+        ? window.requestIdleCallback(fn, { timeout: 4000 })
+        : fn());
+      setTimeout(plusTard, 2500);
     };
     evenements.forEach(e => window.addEventListener(e, lancer, { once: true, passive: true }));
     differe(() => setTimeout(lancer, 5000));
