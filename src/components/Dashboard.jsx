@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, Suspense, lazy } from 'react';
 import { isAffiliateSource } from '../lib/affiliatePlatforms';
 import {
   ShoppingCart, CheckCircle, Clock, RotateCcw, TrendingUp,
@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import AlertsCenter from './AlertsCenter';
+// Vue globale (graphe recharts, lourd) : chargée à part, après le reste.
+const VueGlobale = lazy(() => import('./VueGlobale'));
 
 /* Photo de profil dans l'en-tête du Dashboard (clic -> ouvre la fiche profil
    gérée par la Sidebar via un événement). Reste en place, sans chevauchement. */
@@ -690,6 +692,10 @@ export default function Dashboard({ orders = [], isLoading = false }) {
           )}
         </div>
       </div>
+
+      <Suspense fallback={<div className="h-72 rounded-2xl bg-gray-100 animate-pulse" />}>
+        <VueGlobale orders={orders} />
+      </Suspense>
 
     </div>
   );
