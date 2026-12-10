@@ -255,7 +255,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
               <Field label="Téléphone" icon="📞">
                 <input value={form.telephone} onChange={(e) => u('telephone', e.target.value)} className={inputCls} placeholder="+212..." />
                 <input value={form.whatsapp} onChange={(e) => u('whatsapp', e.target.value)} inputMode="tel"
-                  className={`${inputCls} mt-1.5 text-sm !bg-green-50 !border-green-200 placeholder:text-green-700/50`} placeholder="WhatsApp (si autre numéro)" />
+                  className={`${inputCls} mt-1.5 text-sm !border-green-400 placeholder:text-gray-400`} placeholder="WhatsApp (si autre numéro)" />
               </Field>
               <Field label="Adresse" icon="📍">
                 <input value={form.adresse} onChange={(e) => u('adresse', e.target.value)} className={inputCls} placeholder="Adresse" />
