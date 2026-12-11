@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { prixParDefaut, livreurParDefaut } from '../../lib/defautsCommande';
 import { noteAvecWhatsApp } from '../../lib/telephoneWhatsApp';
+import ConseilTaille, { optionPour } from './ConseilTaille';
 import { X, Plus, Check, Trash2 } from 'lucide-react';
 import { useStatuses } from '../../contexts/StatusContext';
 import { loadProducts, loadProductsRemote, SIZE_OPTIONS, NUMERIC_SIZES } from '../../data/products';
@@ -139,7 +140,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
   }, []);
   const { statuses } = useStatuses();
   const [form, setForm] = useState({
-    nom: '', telephone: '', whatsapp: '', ville: '', adresse: '', prix: '', livreur: livreurParDefaut(),
+    nom: '', telephone: '', whatsapp: '', mesures: null, ville: '', adresse: '', prix: '', livreur: livreurParDefaut(),
     // La quantité par produit part VIDE, pas de "1" pré-rempli : un "1" par
     // défaut se laisse traverser sans qu'on le regarde, et c'est justement
     // lui qui fausse le coût d'achat dans le Rapport de Profit dès que la
@@ -192,7 +193,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
       const id = generateVictId([...orders, ...createdOrders]);
       createdOrders.push({
         id,
-        recipient: { name: form.nom, phone: form.telephone, ...(form.whatsapp.trim() ? { whatsapp: form.whatsapp.trim() } : {}), city: form.ville, address: form.adresse, delivery: form.livreur || null },
+        recipient: { name: form.nom, phone: form.telephone, ...(form.whatsapp.trim() ? { whatsapp: form.whatsapp.trim() } : {}), ...(form.mesures?.poids ? { mesures: form.mesures } : {}), city: form.ville, address: form.adresse, delivery: form.livreur || null },
         product: { name: firstProd.name, size: firstProd.size, qty: firstProd.qty || 1, stock: 0 },
         products: form.products.map(p => ({ ...p })),
         price: parseFloat(form.prix) || 0,
@@ -274,6 +275,10 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
           {/* PRODUITS */}
           <div>
             <SectionTitle icon="🛍" label="Produits" />
+            <div className="mb-2">
+              <ConseilTaille inputCls={inputCls} mesures={form.mesures} onMesures={(m) => u('mesures', m)}
+                onAppliquer={(t) => setForm(p => ({ ...p, products: p.products.map(x => ({ ...x, size: optionPour(t, SIZE_OPTIONS) })) }))} />
+            </div>
             <div className="space-y-2">
               {form.products.map((prod, idx) => {
                 const selProd = stockProducts.find(p => p.name === prod.name);

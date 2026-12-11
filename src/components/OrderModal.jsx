@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { MOTIFS, STATUTS_AVEC_MOTIF } from '../lib/motifsRetour';
+import ConseilTaille, { optionPour } from './orders/ConseilTaille';
 import { noteAvecWhatsApp } from '../lib/telephoneWhatsApp';
 import { X, Check, Plus, Trash2 } from 'lucide-react';
 import { useStatuses } from '../contexts/StatusContext';
@@ -207,6 +209,16 @@ export default function OrderModal({ order, onClose, onSave }) {
                 </select>
               </Field>
 
+              {(STATUTS_AVEC_MOTIF.has(form.status) || form.recipient.motif) && (
+                <Field label="Motif (retour / échange)">
+                  <select value={form.recipient.motif || ''} onChange={(e) => updateRecipient('motif', e.target.value || undefined)}
+                    className={`${inputCls} ${form.recipient.motif ? '' : 'border-amber-300'}`}>
+                    <option value="">— Choisir le motif —</option>
+                    {MOTIFS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+                  </select>
+                </Field>
+              )}
+
               <Field label="Nom du client">
                 <input
                   value={form.recipient.name}
@@ -288,6 +300,11 @@ export default function OrderModal({ order, onClose, onSave }) {
           {/* PRODUITS */}
           <div>
             <SectionTitle icon="🛍" label="Produits" />
+            <div className="mb-2">
+              <ConseilTaille inputCls={inputCls} mesures={form.recipient.mesures}
+                onMesures={(m) => updateRecipient('mesures', m)}
+                onAppliquer={(t) => setForm(p => ({ ...p, products: p.products.map(x => ({ ...x, size: optionPour(t, SIZE_OPTIONS) })) }))} />
+            </div>
             <div className="space-y-2">
               {form.products.map((prod, idx) => {
                 // Seulement les siens : les articles d'affiliation sont remplis

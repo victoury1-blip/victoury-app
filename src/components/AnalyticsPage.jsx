@@ -4,6 +4,7 @@ import { ShoppingCart, DollarSign, TrendingUp, TrendingDown, Download } from 'lu
 import * as XLSX from 'xlsx';
 import MoroccoMap from './MoroccoMap';
 import RapportAnnuel from './RapportAnnuel';
+import MotifsRetour from './MotifsRetour';
 
 const STATUS_COLORS = {
   livre: '#22c55e',
@@ -354,6 +355,8 @@ export default function AnalyticsPage({ orders = [] }) {
       </div>
 
       <RapportAnnuel orders={orders} />
+
+      <MotifsRetour orders={filtered} />
 
       <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5">
         <h2 className="text-base font-semibold text-gray-700 mb-4">Commandes par jour</h2>
