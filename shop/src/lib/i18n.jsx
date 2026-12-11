@@ -105,9 +105,19 @@ const remisePalier = (lang, pourcent, rang) => lang === 'ar'
     qu'un pourcentage (surtout à virgule, ex. −27,93 %). */
 // Sens de lecture forcé sur toute la phrase : sur une carte produit (bloc
 // en LTR), la version arabe s'affichait mots dans le désordre.
-const offreLot = (lang, n, total, brut) => lang === 'ar'
-  ? <bdi dir="rtl">🎁 {n === 2 ? 'جوج' : `${n} قطع`} ب <b className="font-bold">{total}</b> عوض <span className="line-through opacity-70">{brut}</span></bdi>
-  : <bdi dir="ltr">🎁 <Ltr>{n} pour {total}</Ltr> au lieu de <span className="line-through opacity-70">{brut}</span></bdi>;
+// Offre « 2 articles » : annoncée par le prix de la 2ᵉ pièce (« القطعة الثانية
+// ب 200 درهم فقط »), plus parlant que le total du lot — `seconde` = ce prix
+// déjà formaté. Au-delà de 2 articles, l'ancien format (total du lot).
+const offreLot = (lang, n, total, brut, seconde) => {
+  if (n === 2 && seconde) {
+    return lang === 'ar'
+      ? <bdi dir="rtl">🎁 القطعة الثانية ب <b className="font-bold">{seconde}</b> فقط</bdi>
+      : <bdi dir="ltr">🎁 Le 2ᵉ article à <b className="font-bold"><Ltr>{seconde}</Ltr></b> seulement</bdi>;
+  }
+  return lang === 'ar'
+    ? <bdi dir="rtl">🎁 {n === 2 ? 'جوج' : `${n} قطع`} ب <b className="font-bold">{total}</b> عوض <span className="line-through opacity-70">{brut}</span></bdi>
+    : <bdi dir="ltr">🎁 <Ltr>{n} pour {total}</Ltr> au lieu de <span className="line-through opacity-70">{brut}</span></bdi>;
+};
 
 /** "Encore 1 article et −20% sur toute la commande" / version arabe — le
     coup de pouce affiché dans le panier quand un palier de remise est à
@@ -149,7 +159,7 @@ export function LangProvider({ children }) {
     lang, setLang,
     t: (cle) => DICT[lang]?.[cle] ?? DICT.fr[cle] ?? cle,
     remisePalier: (pourcent, rang) => remisePalier(lang, pourcent, rang),
-    offreLot: (n, total, brut) => offreLot(lang, n, total, brut),
+    offreLot: (n, total, brut, seconde) => offreLot(lang, n, total, brut, seconde),
     encoreEtRemise: (manque, pourcent) => encoreEtRemise(lang, manque, pourcent),
     etLivraisonGratuite: () => etLivraisonGratuite(lang),
   }), [lang]);
