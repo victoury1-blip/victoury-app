@@ -23,9 +23,26 @@ export default function HistoryModal({ order, onClose }) {
         localStorage.setItem(`order_history_${order.id}`, JSON.stringify(merged));
       });
   }, [order.id]);
-  const displayHist = hist.length > 0 ? hist : [
-    { timestamp: order.dateAdded || '—', status: order.status, user: 'Création' }
+  // Ligne « Commande créée » (date d'ajout) si l'historique ne la porte pas,
+  // et « de → vers » complété d'après l'entrée précédente quand il manque
+  // (les lignes venues de Supabase n'ont pas l'ancien statut).
+  const aCreation = hist.some(h => h.type === 'creation');
+  const base = [
+    ...(aCreation ? [] : [{ timestamp: order.dateAdded || '—', note: 'Commande créée', user: order.id?.startsWith?.('VS-') ? 'Site' : '—' }]),
+    ...hist.map(h => (h.type === 'creation' ? { ...h, note: null, creation: true } : h)),
   ];
+  const parseTs0 = (x) => {
+    const m = String(x || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})[ T]*(\d{1,2})?:?(\d{1,2})?:?(\d{1,2})?/);
+    return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime() : 0;
+  };
+  const chrono = [...base].sort((a, b) => parseTs0(a.timestamp) - parseTs0(b.timestamp));
+  let precedent = null;
+  const displayHist = chrono.map(h => {
+    const r = (!h.note && !h.fromStatus && precedent && precedent !== h.status) ? { ...h, fromStatus: precedent } : h;
+    if (!h.note && h.status) precedent = h.status;
+    return r;
+  });
+  if (!hist.length) displayHist.push({ timestamp: order.dateUpdated || '—', status: order.status, user: 'État actuel (avant l’historique)' });
   // Trie du plus récent au plus ancien à partir de la vraie date (jj/mm/aaaa hh:mm),
   // car le tri texte mélange juillet (06/07) avec juin (22/06).
   const parseTs = (s) => {

@@ -167,7 +167,6 @@ function BulkActionBar({ selected, orders, setOrders, setSelected, onDeleteOrder
 
   function bulkChangeStatus(newStatus) {
     const ts = now();
-    selected.forEach(id => recordHistory(id, newStatus, currentUser));
     // Stock manuel (/store/stock) : ne descend qu'au moment où une commande
     // ENTRE dans "Confirmé" — jamais si elle y était déjà (re-sauvegarde
     // sans changement réel de statut).
@@ -760,7 +759,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
   function saveOrder(updated) {
     const prev = orders.find(o => o.id === updated.id);
     if (prev && prev.status !== updated.status) {
-      recordHistory(updated.id, updated.status, currentUser, prev.status);
+      // (Le changement de statut est journalisé centralement dans App.jsx.)
       // Stock manuel (/store/stock) : décrémenté uniquement à l'entrée dans "Confirmé".
       if (updated.status === 'confirme') decrementerStockManuel(updated);
     } else if (prev) {
@@ -1452,7 +1451,6 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
           onClose={() => setStatusDropdown(null)}
           onSave={(orderId, newStatus, note, reportDate) => {
             const ts = now();
-            recordHistory(orderId, newStatus, currentUser);
             setModifiedIds(prev => new Set([...prev, orderId]));
             // Stock manuel (/store/stock) : décrémenté uniquement à l'entrée dans "Confirmé".
             const orderAvant = orders.find(o => o.id === orderId);

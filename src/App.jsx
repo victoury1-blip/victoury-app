@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
+import { recordHistory } from './lib/orderHistory';
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import LoginPage from './components/LoginPage';
@@ -1175,6 +1176,18 @@ export default function App() {
           || o.reportDate !== old.reportDate || o.noteLivraison !== old.noteLivraison
           || o.recu !== old.recu || o.ozoneLastStatus !== old.ozoneLastStatus;
       });
+      // Historique : TOUT changement de statut fait sur cet appareil (Commandes,
+      // Liste des colis, Ramassage, Retour, scan, sélection multiple…) est
+      // journalisé ici, au même endroit, avec qui l'a fait — avant, seule la
+      // page Commandes l'enregistrait. Les changements venus d'un autre
+      // appareil (Realtime) n'y passent pas : cet appareil-là les a journalisés.
+      const auteur = session?.user?.email || 'inconnu';
+      // (Création notée pour les commandes saisies une à une, pas pour un import en masse.)
+      if (brandNew.length <= 20) for (const o of brandNew) if (o.recipient?.importe !== 'sheet') recordHistory(o.id, o.status, auteur, null, null, 'creation');
+      for (const o of changed) {
+        const old = prevMap.get(o.id);
+        if (old && o.status !== old.status) recordHistory(o.id, o.status, auteur, old.status);
+      }
       // Pendant l'envoi, ces commandes sont « en attente » : une modification
       // faite entre-temps passe par la file (updateOrderInSupabase) et suivra
       // leur numéro définitif, au lieu d'écrire sur un numéro peut-être changé.
