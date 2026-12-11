@@ -38,7 +38,7 @@ import OzoneModal from './OzoneModal';
 import StatusDropdown from './StatusDropdown';
 import { useStatuses } from '../contexts/StatusContext';
 import { couleurProduit } from '../lib/couleurProduit';
-import { reservationEnAttente, dansOngletReserve, dateArrivage, arrivageTexte, confirmeeAvecCliente, avecConfirmationCliente } from '../lib/reservation';
+import { reservationEnAttente, dansOngletReserve, statutCorrespond, dateArrivage, arrivageTexte, confirmeeAvecCliente, avecConfirmationCliente } from '../lib/reservation';
 import { supabase } from '../lib/supabase';
 import { useToast } from './Toast';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
@@ -62,7 +62,7 @@ import { retirerDuStockBoutique } from '../lib/stockBoutique';
 
 
 /* `status` conserve le nom historique attendu par le reste du fichier. */
-const tabs = ORDER_TABS.map(t => ({ id: t.id, label: t.label, status: t.statuses, reserve: !!t.reserve, pipeline: !!t.pipeline }));
+const tabs = ORDER_TABS.map(t => ({ id: t.id, label: t.label, status: t.statuses, reserve: !!t.reserve, pipeline: !!t.pipeline, parLibelle: t.parLibelle || null }));
 
 // Seul « confirmé » — la PORTE D'ENTRÉE du circuit colis — peut déclencher
 // l'attribution d'un code de suivi. Les statuts suivants (att_ramassage,
@@ -576,6 +576,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
   const currentStatuses = Array.isArray(currentStatusRaw) ? currentStatusRaw : [currentStatusRaw];
   const ongletReserve = !!tabs.find((t) => t.id === activeTab)?.reserve;
   const ongletPipeline = !!tabs.find((t) => t.id === activeTab)?.pipeline;
+  const ongletParLibelle = tabs.find((t) => t.id === activeTab)?.parLibelle || null;
 
 
   const isCasa = (city) => {
@@ -615,7 +616,9 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
       // Onglet « Réservé » : réservations du site en attente + commandes mises
       // à la main dans un statut « Réservé ». Ailleurs, les réservations du
       // site restent hors de « À Confirmer » tant que la marchandise n'est pas là.
-      if (ongletReserve) {
+      if (ongletParLibelle) {
+        if (!statutCorrespond(o.status, statuses, ongletParLibelle)) return false;
+      } else if (ongletReserve) {
         if (!dansOngletReserve(o, statuses)) return false;
       } else {
         if (!currentStatuses.includes(o.status)) return false;
@@ -650,7 +653,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
     // Tri : dernière commande MISE À JOUR en tête (date de màj, sinon date d'ajout).
     const ts = (o) => { const d = parseFrDate(o.dateUpdated) || parseFrDate(o.dateAdded); return d ? d.getTime() : 0; };
     return _list.sort((a, b) => ts(b) - ts(a));
-  }, [orders, currentStatuses, ongletReserve, ongletPipeline, statuses, debouncedSearch, appliedFilter, modifiedIds]);
+  }, [orders, currentStatuses, ongletReserve, ongletPipeline, ongletParLibelle, statuses, debouncedSearch, appliedFilter, modifiedIds]);
 
   /* ── Relance : reportées dont la date de rappel est atteinte ── */
   const isDueForRelance = (o) => {

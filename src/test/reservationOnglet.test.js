@@ -27,3 +27,13 @@ describe('statut personnalisé Réservé', () => {
     expect(dansOngletReserve({ status: 'nouveau', note: '' })).toBe(false);
   });
 });
+
+import { statutCorrespond } from '../lib/reservation';
+describe('onglet En attente stock', () => {
+  it('reconnaît le statut créé dans États', () => {
+    const M = 'attente.{0,4}stock|att_stock';
+    expect(statutCorrespond('custom_9', [{ value: 'custom_9', label: 'En attente stock' }], M)).toBe(true);
+    expect(statutCorrespond('en_attente_stock', [], M)).toBe(true);
+    expect(statutCorrespond('att_ramassage', [{ value: 'att_ramassage', label: 'En Attente Ramassage' }], M)).toBe(false);
+  });
+});

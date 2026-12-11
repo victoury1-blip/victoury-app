@@ -51,3 +51,12 @@ export function dansOngletReserve(o, statuses = []) {
   if (!o || o.is_deleted) return false;
   return reservationEnAttente(o) || statutReserve(o.status, statuses);
 }
+
+/** Statut dont la valeur ou le libellé correspond au motif (statuts créés
+ *  dans « États », ex. « En attente stock »). */
+export function statutCorrespond(status, statuses = [], motif) {
+  const RE = new RegExp(motif, 'i');
+  if (RE.test(String(status || ''))) return true;
+  const def = (statuses || []).find(s => s?.value === status);
+  return !!def && RE.test(String(def.label || ''));
+}

@@ -17,9 +17,9 @@ export const ORDER_TABS = [
   { id: 'en_suivi', label: 'En Suivi', statuses: EN_SUIVI_STATUSES, noBadge: true }, // compteur masqué à la demande (trop gros pour aider)
   { id: 'reporter', label: 'Reporté', statuses: ['reporter'] },
   { id: 'confirme', label: 'Confirmé', statuses: ['confirme'] },
-  /* Colis validés qui attendent le ramasseur : ils sont aussi dans la Liste
-     des Colis, mais restent visibles ici jusqu'au changement de statut. */
-  { id: 'att_ramassage', label: 'En attente ramassage', statuses: ['att_ramassage'], pipeline: true },
+  /* Commandes en attente de marchandise : statut « En attente stock » créé
+     dans « États » (reconnu par son libellé ou sa valeur). */
+  { id: 'att_stock', label: 'En attente stock', statuses: [], parLibelle: 'attente.{0,4}stock|att_stock' },
   /* Sans compteur : une commande annulée est close, il n'y a rien à traiter.
      Un badge rouge la ferait passer pour du travail en attente. */
   { id: 'annule', label: 'Annulé', statuses: ANNULE_STATUSES, noBadge: true },
