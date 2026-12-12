@@ -123,7 +123,7 @@ function CarteProduit({ produit, remises, categorie, compact, prioritaire }) {
             <p className="inline-flex items-center bg-red-50 text-red-600 text-[10px] font-medium px-2 py-0.5 rounded-full">
               {(() => {
                 const { brutAffiche: brut, total } = prixLot(produit.price, paliers, paliers[0].rang);
-                return offreLot(paliers[0].rang, fmtMontant(total, lang), fmtMontant(brut, lang), fmtMontant(Math.round(total - Number(produit.price || 0)), lang));
+                return offreLot(paliers[0].rang, fmtMontant(total, lang), fmtMontant(brut, lang));
               })()}
             </p>
           )}
