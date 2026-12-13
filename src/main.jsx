@@ -6,6 +6,14 @@ import { StatusProvider } from './contexts/StatusContext'
 import './index.css'
 import { RECOVERY_KEY, nextRecoveryStep, isStaleBundleError } from './lib/bundleRecovery'
 
+// iPhone / iPad : la liste des commandes s'affiche en cartes (voir index.css).
+try {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    document.documentElement.classList.add('ios');
+  }
+} catch { /* ignore */ }
+
 async function clearCachesAndReload() {
   /* `reset` est retiré AVANT de recharger : laissé dans l'adresse, il relance
      la remise à zéro à chaque chargement — une boucle sans fin. */

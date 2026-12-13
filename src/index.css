@@ -49,42 +49,43 @@ body {
   animation: page-enter 0.2s ease-out backwards;
 }
 
-/* ── Commandes sur téléphone : une carte par commande au lieu d'un tableau
+/* ── Commandes sur iPhone (classe « ios » posée sur <html> par main.jsx ;
+   Android garde le tableau) : une carte par commande au lieu d'un tableau
    de 1120 px à faire défiler de côté. Colonnes du tableau (ordre) :
    1 case · 2 destinataire · 3 produits · 4 prix · 5 état · 6 note ·
    7 dates · 8 validé · 9 actions. ── */
 @media (max-width: 767px) {
-  .entete-commandes { display: none; }
-  .cadre-commandes { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
-  .cartes-commandes { display: block; min-width: 0 !important; }
-  .cartes-commandes colgroup { display: none; }
-  .cartes-commandes tbody { display: block; }
-  .cartes-commandes tbody tr {
+  html.ios .entete-commandes { display: none; }
+  html.ios .cadre-commandes { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+  html.ios .cartes-commandes { display: block; min-width: 0 !important; }
+  html.ios .cartes-commandes colgroup { display: none; }
+  html.ios .cartes-commandes tbody { display: block; }
+  html.ios .cartes-commandes tbody tr {
     display: grid;
     grid-template-columns: 22px minmax(0, 1fr) auto;
     column-gap: 10px; row-gap: 6px;
     padding: 12px; margin: 0 0 8px;
     border-width: 1px; border-style: solid; border-radius: 14px;
   }
-  .cartes-commandes tbody tr:has(td[colspan]) { display: block; }
-  .cartes-commandes tbody td {
+  html.ios .cartes-commandes tbody tr:has(td[colspan]) { display: block; }
+  html.ios .cartes-commandes tbody td {
     display: block; padding: 0 !important; min-width: 0 !important; max-width: none !important;
   }
-  .cartes-commandes tbody td:nth-child(1) { grid-column: 1; grid-row: 1; padding-top: 3px !important; }
-  .cartes-commandes tbody td:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
-  .cartes-commandes tbody td:nth-child(4) { grid-column: 3; grid-row: 1; text-align: right; }
-  .cartes-commandes tbody td:nth-child(4) .text-xl { font-size: 1.05rem; line-height: 1.3rem; }
-  .cartes-commandes tbody td:nth-child(5) { grid-column: 3; grid-row: 2; justify-self: end; }
-  .cartes-commandes tbody td:nth-child(5) > div { align-items: flex-end; }
-  .cartes-commandes tbody td:nth-child(3) {
+  html.ios .cartes-commandes tbody td:nth-child(1) { grid-column: 1; grid-row: 1; padding-top: 3px !important; }
+  html.ios .cartes-commandes tbody td:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+  html.ios .cartes-commandes tbody td:nth-child(4) { grid-column: 3; grid-row: 1; text-align: right; }
+  html.ios .cartes-commandes tbody td:nth-child(4) .text-xl { font-size: 1.05rem; line-height: 1.3rem; }
+  html.ios .cartes-commandes tbody td:nth-child(5) { grid-column: 3; grid-row: 2; justify-self: end; }
+  html.ios .cartes-commandes tbody td:nth-child(5) > div { align-items: flex-end; }
+  html.ios .cartes-commandes tbody td:nth-child(3) {
     grid-column: 2 / 4; border-top: 1px dashed #e5e7eb; padding-top: 6px !important;
   }
-  .cartes-commandes tbody td:nth-child(6) { grid-column: 2 / 4; }
-  .cartes-commandes tbody td:nth-child(6):empty { display: none; }
-  .cartes-commandes tbody td:nth-child(7) { grid-column: 2 / 3; align-self: center; }
-  .cartes-commandes tbody td:nth-child(7) br { display: none; }
-  .cartes-commandes tbody td:nth-child(7) > div + div { display: none; } /* date de mise à jour masquée */
-  .cartes-commandes tbody td:nth-child(8) { grid-column: 3; grid-row: auto; justify-self: end; }
-  .cartes-commandes tbody td:nth-child(9) { grid-column: 2 / 4; }
-  .cartes-commandes tbody td:nth-child(9) > div { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
+  html.ios .cartes-commandes tbody td:nth-child(6) { grid-column: 2 / 4; }
+  html.ios .cartes-commandes tbody td:nth-child(6):empty { display: none; }
+  html.ios .cartes-commandes tbody td:nth-child(7) { grid-column: 2 / 3; align-self: center; }
+  html.ios .cartes-commandes tbody td:nth-child(7) br { display: none; }
+  html.ios .cartes-commandes tbody td:nth-child(7) > div + div { display: none; } /* date de mise à jour masquée */
+  html.ios .cartes-commandes tbody td:nth-child(8) { grid-column: 3; grid-row: auto; justify-self: end; }
+  html.ios .cartes-commandes tbody td:nth-child(9) { grid-column: 2 / 4; }
+  html.ios .cartes-commandes tbody td:nth-child(9) > div { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
 }
