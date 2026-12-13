@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { printBon } from '../lib/printBon';
 import { findOrderByCode, checkRamassageScan } from '../lib/scanUtils';
 import useBarcodeScanner from '../hooks/useBarcodeScanner';
-import { fmtDate } from '../lib/dateUtils';
+import { fmtDate, now } from '../lib/dateUtils';
 import { jouerBip, jouerErreur, debloquerAudio } from '../lib/beep';
 
 function ScannerPage({ orders, setOrders }) {
@@ -75,7 +75,7 @@ function ScannerPage({ orders, setOrders }) {
     playBeep();
 
     setOrders(prev => prev.map(o => o.id === order.id ? { ...o, status: 'expedier' } : o));
-    supabase.from('orders').update({ status: 'expedier' }).eq('id', order.id).then(({ error }) => {
+    supabase.from('orders').update({ status: 'expedier', date_updated: now() }).eq('id', order.id).then(({ error }) => {
       if (error) showMessage(`⚠️ ${order.id}: non synchronisé (${error.message})`, 'error');
     });
 

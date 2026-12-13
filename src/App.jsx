@@ -1165,6 +1165,15 @@ export default function App() {
       // dans l'état (sinon elle s'affiche/compte en double et paraît « en doublon »).
       { const seen = new Set(); next = next.filter(o => (seen.has(o.id) ? false : seen.add(o.id))); }
       const prevMap = new Map(prev.map(o => [o.id, o]));
+      // Tout changement de statut fait sur cet appareil (scan Ramassage → Expédié,
+      // sélection multiple, modal…) date la commande : elle remonte ainsi en tête
+      // de la Liste des colis, comme au scan Retour. Si l'appelant a déjà posé
+      // son propre dateUpdated, on le garde.
+      next = next.map((o) => {
+        const old = prevMap.get(o.id);
+        return old && o.status !== old.status && o.dateUpdated === old.dateUpdated
+          ? { ...o, dateUpdated: now() } : o;
+      });
       const brandNew = next.filter(o => !prevMap.has(o.id));
       const changed = next.filter((o) => {
         const old = prevMap.get(o.id);
