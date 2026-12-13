@@ -1047,8 +1047,8 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
 
       {/* Table (défilable horizontalement, comme Liste des Colis) */}
       <div className="flex-1 overflow-auto px-4 pb-4">
-        <div className="border border-gray-200 rounded-xl overflow-x-auto shadow-sm">
-        <table className="w-full text-sm table-fixed border-collapse min-w-[1120px]">
+        <div className="cadre-commandes border border-gray-200 rounded-xl overflow-x-auto shadow-sm">
+        <table className="entete-commandes w-full text-sm table-fixed border-collapse min-w-[1120px]">
           <colgroup>
             <col style={{ width: '44px' }} /><col style={{ width: '220px' }} /><col style={{ width: '220px' }} />
             <col style={{ width: '100px' }} /><col style={{ width: '150px' }} /><col style={{ width: '200px' }} />
@@ -1076,7 +1076,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
           </thead>
         </table>
         <div>
-        <table className="w-full text-sm table-fixed border-separate border-spacing-y-1 min-w-[1120px] [&_tbody_td]:align-middle">
+        <table className="cartes-commandes w-full text-sm table-fixed border-separate border-spacing-y-1 min-w-[1120px] [&_tbody_td]:align-middle">
           <colgroup>
             <col style={{ width: '44px' }} /><col style={{ width: '220px' }} /><col style={{ width: '220px' }} />
             <col style={{ width: '100px' }} /><col style={{ width: '150px' }} /><col style={{ width: '200px' }} />
