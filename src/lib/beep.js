@@ -7,9 +7,22 @@
    geste, puis réutilisé pour tous les bips suivants — la vraie pratique
    recommandée pour Web Audio, pas seulement un contournement iOS. */
 let ctx = null;
+/* iPhone en mode silencieux (bouton sur le côté) : Safari range Web Audio
+   dans la catégorie « ambient », coupée par ce bouton — le bip ne sortait
+   jamais, même volume à fond. La catégorie « playback » (Safari 16.4+) le
+   fait sonner comme une vidéo, mode silencieux ou pas. */
+function sessionLecture() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.audioSession && navigator.audioSession.type !== 'playback') {
+      navigator.audioSession.type = 'playback';
+    }
+  } catch { /* navigateur sans audioSession */ }
+}
 function contexteAudio() {
+  sessionLecture();
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  // iOS met aussi le contexte en « interrupted » (appel, app en arrière-plan).
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -119,5 +132,22 @@ export function jouerErreur(reglages) { jouer('erreur', reglages); }
  *  "Démarrer le scan") : débloque l'AudioContext sur iPhone avant le premier
  *  vrai bip, pour que celui-ci ne soit jamais le tout premier son émis. */
 export function debloquerAudio() {
-  try { contexteAudio(); } catch { /* ignore */ }
+  try {
+    const c = contexteAudio();
+    // iOS ne débloque vraiment qu'en JOUANT quelque chose pendant le geste :
+    // un échantillon muet suffit.
+    const src = c.createBufferSource();
+    src.buffer = c.createBuffer(1, 1, 22050);
+    src.connect(c.destination);
+    src.start(0);
+  } catch { /* ignore */ }
+}
+
+/* Le scan caméra n'est pas un geste : le bip doit avoir été débloqué AVANT.
+   Chaque toucher sur l'appli redébloque (utile aussi après un appel ou un
+   retour d'arrière-plan, où iOS re-suspend le contexte). */
+if (typeof document !== 'undefined') {
+  const surGeste = () => { if (!ctx || ctx.state !== 'running') debloquerAudio(); };
+  ['touchend', 'pointerdown', 'click', 'keydown'].forEach(t =>
+    document.addEventListener(t, surGeste, { capture: true, passive: true }));
 }

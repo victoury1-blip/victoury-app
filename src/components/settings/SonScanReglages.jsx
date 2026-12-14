@@ -131,7 +131,7 @@ export default function SonScanReglages() {
       </div>
 
       <p className="text-[11px] text-gray-400 leading-relaxed">
-        Réglage gardé sur cet appareil seulement. Sur iPhone, si rien ne sonne : retirez le mode silencieux (bouton sur le côté) et montez le volume.
+        Réglage gardé sur cet appareil seulement. Sur iPhone, si rien ne sonne : montez le volume (sur un iOS ancien, retirez aussi le mode silencieux).
       </p>
     </div>
   );
