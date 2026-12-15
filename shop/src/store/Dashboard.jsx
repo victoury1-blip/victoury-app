@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { FUSEAU } from '../lib/fuseau';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { Package, Layers, AlertTriangle, Archive, Users, ShoppingCart, ShoppingBag, Wallet, Percent, RefreshCw } from 'lucide-react';
+import { Users, ShoppingCart, ShoppingBag, Wallet, Percent, RefreshCw } from 'lucide-react';
 import { BarChart, Bar } from 'recharts';
 import { supabase } from '../lib/supabase';
 import { periodePrecedente, variation, issuesCommandes, topProduits, commandesParHeure } from '../lib/statsBoutique';
@@ -146,8 +146,6 @@ function Classement({ titre, lignes, total, couleur = 'bg-green-500', sous, chil
 }
 
 export default function Dashboard() {
-  const [stock, setStock] = useState(null);
-  const [parCollection, setParCollection] = useState(null);
   const [periode, setPeriode] = useState('30');
   const [custom, setCustom] = useState({ start: '', end: '' });
   const [commandes, setCommandes] = useState(null);
@@ -157,32 +155,6 @@ export default function Dashboard() {
   const [chargement, setChargement] = useState(false);
 
   const { start, end } = useMemo(() => plageDePeriode(periode, custom), [periode, custom]);
-
-  /* Inventaire : indépendant de la période choisie, c'est un état présent. */
-  const chargerStock = useCallback(async () => {
-    const [{ data: produits }, { data: tailles }] = await Promise.all([
-      supabase.from('shop_products').select('id, status, collection_id, shop_collections(name)'),
-      supabase.from('shop_product_sizes').select('product_id, stock'),
-    ]);
-    const stockParProduit = new Map();
-    for (const t of tailles || []) {
-      stockParProduit.set(t.product_id, (stockParProduit.get(t.product_id) || 0) + (t.stock || 0));
-    }
-    let actifs = 0, archives = 0, rupture = 0, stockTotal = 0;
-    const collections = new Map();
-    for (const p of produits || []) {
-      const s = stockParProduit.get(p.id) || 0;
-      stockTotal += s;
-      if (p.status === 'Actif') { actifs++; if (s === 0) rupture++; }
-      if (p.status === 'Archivé') archives++;
-      const nom = p.shop_collections?.name || 'Sans collection';
-      const c = collections.get(nom) || { nom, stock: 0, produits: 0 };
-      c.stock += s; c.produits += 1;
-      collections.set(nom, c);
-    }
-    setStock({ actifs, archives, rupture, stockTotal, total: (produits || []).length });
-    setParCollection([...collections.values()].sort((a, b) => b.stock - a.stock));
-  }, []);
 
   /* Commandes du site sur la période — mêmes règles que le reste de
      l'administration (préfixe VS-, non supprimées). */
@@ -259,8 +231,6 @@ export default function Dashboard() {
     setVisites(!act.error && act.data ? act.data : null);
     setVisitesPrec(!avant.error && avant.data ? avant.data : null);
   }, [start, end, prec]);
-
-  useEffect(() => { chargerStock(); }, [chargerStock]);
 
   const toutRecharger = useCallback(async () => {
     setChargement(true);
@@ -372,31 +342,8 @@ export default function Dashboard() {
 
   return (
     <div>
-      {/* Inventaire */}
-      <div className="grid sm:grid-cols-4 gap-4">
-        <Carte icon={Package} teinte="bleu" label="Produits actifs" valeur={stock ? stock.actifs : '…'} />
-        <Carte icon={Layers} teinte="vert" label="Stock total" valeur={stock ? stock.stockTotal.toLocaleString('fr-MA') : '…'} />
-        <Carte icon={AlertTriangle} teinte="orange" label="Rupture de stock" valeur={stock ? stock.rupture : '…'} />
-        <Carte icon={Archive} teinte="gris" label="Archivés" valeur={stock ? stock.archives : '…'} />
-      </div>
-
-      {parCollection?.length > 0 && (
-        <div className="mt-6">
-          <h2 className="text-sm font-medium text-gray-700 mb-3">Stock par collection</h2>
-          <div className="grid sm:grid-cols-4 gap-4">
-            {parCollection.map(c => (
-              <div key={c.nom} className="bg-gray-50 border border-gray-100 rounded-xl p-4">
-                <p className="text-xs text-gray-500">{c.nom}</p>
-                <p className="text-xl font-medium mt-1">{c.stock.toLocaleString('fr-MA')}</p>
-                <p className="text-xs text-gray-400 mt-0.5">{c.produits} produit{c.produits > 1 ? 's' : ''}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Performance */}
-      <div className="mt-8 flex items-center justify-between flex-wrap gap-3">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-lg font-medium">Tableau de bord</h1>
           <p className="text-xs text-gray-400 mt-0.5">Performances de la boutique</p>
