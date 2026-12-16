@@ -24,6 +24,7 @@ const ChicAffiliatePage = React.lazy(() => import('./components/ChicAffiliatePag
 const FacturesPage = React.lazy(() => import('./components/FacturesPage'));
 const ProfitPage = React.lazy(() => import('./components/ProfitPage'));
 const RamassagePage = React.lazy(() => import('./components/RamassagePage'));
+const AutoEntrepreneurPage = React.lazy(() => import('./components/AutoEntrepreneurPage'));
 const AnalyticsPage = React.lazy(() => import('./components/AnalyticsPage'));
 const RetourPage = React.lazy(() => import('./components/RetourPage'));
 const ModeratorsPage = React.lazy(() => import('./components/ModeratorsPage'));
@@ -1329,6 +1330,7 @@ export default function App() {
           <Route path="/retour/bon/:bonId" element={<PermGate perm="retour"><RetourPage orders={orders} setOrders={setOrdersWithSync} /></PermGate>} />
           <Route path="/factures" element={<PermGate perm="factures"><FacturesPage orders={orders} /></PermGate>} />
           <Route path="/profit" element={<PermGate perm="profit"><ProfitPage orders={orders} setOrders={setOrdersWithSync} /></PermGate>} />
+          <Route path="/auto-entrepreneur" element={<PermGate perm="profit"><AutoEntrepreneurPage orders={orders} /></PermGate>} />
           <Route path="/etats" element={<PermGate perm="etats"><EtatsPage /></PermGate>} />
           <Route path="/livraison" element={<PermGate perm="livraison"><LivraisonPage /></PermGate>} />
           <Route path="/moderateurs" element={<ModeratorsPage />} />

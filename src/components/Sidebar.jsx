@@ -8,7 +8,7 @@ import {
   LayoutDashboard, ShoppingCart, Package, Archive, Store,
   Truck, RotateCcw, BarChart2, MapPin, ChevronDown, Activity,
   ChevronRight, Menu, Settings, FileText, TrendingUp, Shield, X,
-  Camera, Mail, Lock, Eye, EyeOff, Save, CheckCircle2, User, FileSpreadsheet, Car, PackageX, AlertTriangle, Boxes } from 'lucide-react';
+  Camera, Mail, Lock, Eye, EyeOff, Save, CheckCircle2, User, FileSpreadsheet, Car, PackageX, AlertTriangle, Boxes, Landmark } from 'lucide-react';
 import { COLIS_PIPELINE_SET as COLIS_PIPE } from '../data/colisPipeline';
 import { estColisRetour, estRecu, lireRecuIdsLocal } from '../lib/colisRetours';
 import { reservationEnAttente, dansOngletReserve, statutCorrespond } from '../lib/reservation';
@@ -54,6 +54,7 @@ const NAV_ITEMS = [
   { path: '/colis-retours', label: 'Retours & Annulés', icon: PackageX, perm: 'liste_colis', badge: 'retoursNonRecus' },
   { path: '/factures',    label: 'Factures',        icon: FileText, perm: 'factures' },
   { path: '/profit',      label: 'Profit',          icon: TrendingUp, perm: 'profit' },
+  { path: '/auto-entrepreneur', label: 'Auto-entrepreneur', icon: Landmark, perm: 'profit' },
   { path: '/fournisseur', label: 'Fournisseur',     icon: Truck, perm: 'stock' },
   { path: '/voiture',     label: 'Voiture',         icon: Car, perm: 'voiture' },
   {

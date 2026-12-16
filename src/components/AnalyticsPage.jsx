@@ -4,7 +4,6 @@ import { ShoppingCart, DollarSign, TrendingUp, TrendingDown, Download } from 'lu
 import * as XLSX from 'xlsx';
 import MoroccoMap from './MoroccoMap';
 import RapportAnnuel from './RapportAnnuel';
-import RapportTrimestriel from './RapportTrimestriel';
 import MotifsRetour from './MotifsRetour';
 
 const STATUS_COLORS = {
@@ -354,8 +353,6 @@ export default function AnalyticsPage({ orders = [] }) {
         <KpiCard icon={TrendingUp} value={`${kpis.tauxLiv}%`} label="Taux de livraison" color="bg-green-500" />
         <KpiCard icon={TrendingDown} value={`${kpis.tauxRef}%`} label="Taux de refus" color="bg-red-500" />
       </div>
-
-      <RapportTrimestriel orders={orders} />
 
       <RapportAnnuel orders={orders} />
 
