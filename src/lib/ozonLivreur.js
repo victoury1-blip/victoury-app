@@ -12,16 +12,32 @@ import { ozonDpPayload } from './ozonDp';
  * Renvoie { ok: true, name, phone } ou { ok: false, raison }. */
 
 /** Extrait nom / téléphone du livreur des commentaires d'historique Ozon. */
+/** Numéro marocain dans un texte Ozon. Ozon l'écrit souvent avec des espaces
+    (« Téléphone: 06 60 04 65 47 ») : l'ancienne recherche, qui voulait 10
+    chiffres collés, ne le trouvait pas et le message partait sans numéro. */
+export function telephoneDansTexte(c) {
+  const RE = /(?:\+|00)?212[\s.-]?[5-7](?:[\s.-]?\d){8}|0[5-7](?:[\s.-]?\d){8}/;
+  const apresLibelle = /T[ée]l[ée]phone\s*:?\s*(.*)$/i.exec(c)?.[1];
+  const m = (apresLibelle && RE.exec(apresLibelle)) || RE.exec(c);
+  if (!m) return '';
+  const chiffres = m[0].replace(/\D/g, '');
+  return chiffres.startsWith('212') ? '0' + chiffres.slice(3) : chiffres.startsWith('00212') ? '0' + chiffres.slice(5) : chiffres;
+}
+
+export function nettoyerTexteOzon(v) {
+  return String(v || '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}
+
 export function livreurDepuisHistorique(histList) {
   let name = '';
   let phone = '';
   for (const h of histList || []) {
-    const c = String(h?.COMMENT || '')
-      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
-      .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-    const phoneM = c.match(/T[ée]l[ée]phone\s*:?\s*(0[0-9]{9})/i) || c.match(/(0[5-7][0-9]{8})/);
-    if (phoneM) phone = phoneM[1].trim();
-    const nameM = c.match(/Livreur\s*:?\s*([A-Za-zÀ-ÿ؀-ۿ][A-Za-zÀ-ÿ؀-ۿ .'-]*?)\s*(?=[,;(]|T[ée]l|\d|$)/i);
+    const c = nettoyerTexteOzon([h?.LIVREUR, h?.COMMENT].filter(Boolean).join(' | '));
+    const tel = telephoneDansTexte(c);
+    if (tel) phone = tel;
+    const nameM = c.match(/Livreur\s*:?\s*([A-Za-zÀ-ÿ؀-ۿ][A-Za-zÀ-ÿ؀-ۿ .'-]*?)\s*(?=[,;(|]|T[ée]l|\d|$)/i);
     if (nameM && nameM[1].trim()) name = nameM[1].trim();
   }
   return { name, phone };
