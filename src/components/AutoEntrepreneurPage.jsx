@@ -93,6 +93,10 @@ export default function AutoEntrepreneurPage({ orders = [] }) {
       { Rubrique: `CA cumulé ${annee} à fin du trimestre (DH)`, Valeur: Math.round(r.caCumule) },
       { Rubrique: `Part du plafond ${PLAFOND_ANNUEL.toLocaleString('fr-MA')} DH`, Valeur: `${Math.round(r.partPlafond * 100)} %` },
     ];
+    resume.push(
+      { Rubrique: "CA des commandes saisies dans l'appli (DH)", Valeur: Math.round(r.sources.app.ca) },
+      { Rubrique: 'CA des commandes importées de Google Sheets (DH)', Valeur: Math.round(r.sources.sheet.ca) },
+    );
     const parMois = r.mois.map(m => ({ Mois: m.nom, Commandes: m.commandes, 'Livrées': m.livrees, 'CA encaissé (DH)': Math.round(m.ca) }));
     const parLivreur = r.livreurs.map(l => ({
       Livreur: l.livreur, 'Envoyés': l.envoyes, 'Livrés': l.livrees, 'Retours': l.echecs,
@@ -183,6 +187,26 @@ export default function AutoEntrepreneurPage({ orders = [] }) {
             prévoir le passage à un autre régime avec un comptable.
           </div>
         )}
+
+        {/* Origine des commandes */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+          <div className="px-5 py-4 border-b border-gray-100">
+            <h2 className="font-bold text-gray-800">Origine des commandes</h2>
+            <p className="text-xs text-gray-400 mt-0.5">Les deux sont comptées dans le CA à déclarer.</p>
+          </div>
+          <div className="grid grid-cols-2 divide-x divide-gray-100">
+            {[
+              ['Saisies dans l\'appli', r.sources.app, 'text-indigo-700'],
+              ['Importées de Google Sheets', r.sources.sheet, 'text-emerald-700'],
+            ].map(([lib, x, c]) => (
+              <div key={lib} className="p-4 sm:p-5">
+                <p className="text-xs text-gray-500">{lib}</p>
+                <p className={`text-lg sm:text-xl font-black tabular-nums whitespace-nowrap mt-1 ${c}`}>{dh(x.ca)}</p>
+                <p className="text-xs text-gray-500 tabular-nums mt-0.5">{x.livrees} livrées / {x.commandes} cmd</p>
+              </div>
+            ))}
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Par livreur */}

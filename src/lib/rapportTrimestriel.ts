@@ -11,6 +11,7 @@
  * pour que la somme des 4 trimestres retombe exactement sur l'année. */
 
 import { dateCommande, STATUTS_CA } from './rapportAnnuel';
+import { estImportSheet } from './colisRetours';
 
 export const TAUX_IMPOT = 0.005; // commerce / industrie / artisanat
 export const PLAFOND_ANNUEL = 500000; // DH, activité commerciale
@@ -85,6 +86,8 @@ export function rapportTrimestriel(params: {
   const mois = [0, 1, 2].map(i => ({ nom: MOIS[3 * (trimestre - 1) + i], commandes: 0, livrees: 0, ca: 0 }));
   const livreurs = new Map<string, { livreur: string; envoyes: number; livrees: number; echecs: number; ca: number; frais: number }>();
   const encaissements: { date: string; id: string; client: string; ville: string; livreur: string; montant: number }[] = [];
+  // Origine : saisies dans l'appli, ou importées de Google Sheets.
+  const sources = { app: { commandes: 0, livrees: 0, ca: 0 }, sheet: { commandes: 0, livrees: 0, ca: 0 } };
   let commandes = 0, livrees = 0, echecs = 0, ca = 0, fraisLivraison = 0, achats = 0, caAnneeAvant = 0;
 
   for (const o of orders || []) {
@@ -98,6 +101,8 @@ export function rapportTrimestriel(params: {
 
     const m = mois[d.getMonth() - 3 * (trimestre - 1)];
     commandes++; m.commandes++;
+    const src = estImportSheet(o) ? sources.sheet : sources.app;
+    src.commandes++;
     const nomLivreur = (o.recipient?.delivery || 'Sans livreur').trim() || 'Sans livreur';
     const lv = livreurs.get(nomLivreur) || { livreur: nomLivreur, envoyes: 0, livrees: 0, echecs: 0, ca: 0, frais: 0 };
     const frais = STATUTS_AVEC_FRAIS.has(o.status || '') ? (fraisParCommande.get(o.id) || 0) : 0;
@@ -109,6 +114,7 @@ export function rapportTrimestriel(params: {
       const montant = prix(o);
       livrees++; m.livrees++; lv.livrees++;
       ca += montant; m.ca += montant; lv.ca += montant;
+      src.livrees++; src.ca += montant;
       encaissements.push({
         date: isoJour(d), id: o.id, client: o.recipient?.name || '', ville: o.recipient?.city || '',
         livreur: nomLivreur, montant,
@@ -157,6 +163,7 @@ export function rapportTrimestriel(params: {
     caCumule,
     partPlafond: caCumule / PLAFOND_ANNUEL,
     encaissements,
+    sources,
   };
 }
 

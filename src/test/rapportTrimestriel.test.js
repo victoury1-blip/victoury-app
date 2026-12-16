@@ -10,6 +10,16 @@ describe('déclaration trimestrielle', () => {
     expect(trimestreDe(new Date(2026, 6, 1))).toBe(3);
   });
 
+  it('sépare les commandes importées de Google Sheets', () => {
+    const orders = [
+      o('VI1', 'livre', 250, '15/10/2026'),
+      { ...o('MIMA12', 'livre', 300, '16/10/2026'), trackingNumber: 'MIMA12', recipient: { importe: 'sheet', delivery: 'Ozon Express' } },
+    ];
+    const r = rapportTrimestriel({ orders, annee: 2026, trimestre: 4 });
+    expect(r.sources.sheet).toMatchObject({ livrees: 1, ca: 300 });
+    expect(r.sources.app).toMatchObject({ livrees: 1, ca: 250 });
+  });
+
   it('CA encaissé, impôt 0,5 %, livreurs, frais, dépenses, plafond', () => {
     const orders = [
       o('A', 'livre', 250, '15/10/2026', { products: [{ name: 'Ensemble Sport Noir', qty: 1 }] }),
@@ -33,5 +43,6 @@ describe('déclaration trimestrielle', () => {
     expect(r.caCumule).toBe(1699);
     expect(r.livreurs[0]).toMatchObject({ livreur: 'Ozon Express', livrees: 2, echecs: 1, frais: 45 });
     expect(r.encaissements.map(e => e.id)).toEqual(['A', 'B']);
+    expect(r.sources.app.ca + r.sources.sheet.ca).toBe(699);
   });
 });
