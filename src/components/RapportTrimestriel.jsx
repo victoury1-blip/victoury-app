@@ -7,8 +7,9 @@ import { loadFactures } from '../data/factures';
 import { cloudGet } from '../lib/cloudSettings';
 import useProducts from '../hooks/useProducts';
 
-const dh = (n) => `${Math.round(n).toLocaleString('fr-MA')} DH`;
-const dh2 = (n) => `${(Math.round(n * 100) / 100).toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} DH`;
+const groupe = (n, dec = 0) => n.toFixed(dec).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const dh = (n) => `${groupe(Math.round(n))} DH`;
+const dh2 = (n) => `${groupe(Math.round(n * 100) / 100, 2)} DH`;
 const dateFr = (d) => d.toLocaleDateString('fr-MA', { day: '2-digit', month: 'long', year: 'numeric' });
 
 function lireLocal(cle, defaut) {
@@ -84,118 +85,150 @@ function RapportTrimestriel({ orders }) {
   }
 
   const plafondPct = Math.min(100, Math.round(r.partPlafond * 100));
+  const livreurs = r.livreurs.filter(l => l.livrees || l.echecs || l.frais);
+  const lignesDepenses = [
+    ['Livraison', r.depenses.fraisLivraison, 'bg-orange-400'],
+    ['Publicité', r.depenses.publicite, 'bg-blue-500'],
+    ['Marchandise (estimé)', r.depenses.achats, 'bg-violet-500'],
+    ['Autres', r.depenses.autres, 'bg-slate-400'],
+  ];
+  const maxDep = Math.max(1, ...lignesDepenses.map(x => x[1]));
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5">
-      <div className="flex items-center gap-2 flex-wrap">
-        <h2 className="text-base font-semibold text-slate-700 flex-1 flex items-center gap-2">
-          <Landmark size={16} className="text-indigo-500" /> Déclaration trimestrielle (auto-entrepreneur)
-        </h2>
-        <select value={trimestre} onChange={e => setTrimestre(Number(e.target.value))}
-          className="px-2 py-1.5 rounded-lg text-sm border border-slate-200 bg-white">
-          {[1, 2, 3, 4].map(t => <option key={t} value={t}>T{t}</option>)}
-        </select>
-        <select value={annee} onChange={e => setAnnee(Number(e.target.value))}
-          className="px-2 py-1.5 rounded-lg text-sm border border-slate-200 bg-white">
-          {annees.map(a => <option key={a} value={a}>{a}</option>)}
-        </select>
-        <button onClick={exporter}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100">
-          <Download size={14} /> Excel
-        </button>
-      </div>
-      <p className="text-xs text-slate-400 mt-0.5">
-        {r.libelle} — à déclarer et payer avant le <strong className="text-slate-600">{dateFr(r.echeance)}</strong>
-        {enCours ? ' (trimestre en cours, pas encore terminé)' : joursRestants >= 0 ? ` (dans ${joursRestants} j)` : ''}
-      </p>
-
-      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 px-4 py-3">
-          <div className="text-xs text-slate-500">Chiffre d'affaires encaissé à déclarer</div>
-          <div className="text-2xl font-bold text-indigo-700 tabular-nums">{dh2(r.ca)}</div>
-          <div className="text-xs text-slate-500">{r.livrees} livrées · {r.echecs} retours · {r.commandes} commandes</div>
+    <section className="bg-white rounded-2xl border border-slate-200/70 shadow-sm overflow-hidden mb-16 sm:mb-0">
+      {/* En-tête */}
+      <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-slate-100">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <Landmark size={12} /> Auto-entrepreneur
+            </p>
+            <h2 className="text-lg font-semibold text-slate-800 leading-tight mt-0.5">Déclaration trimestrielle</h2>
+          </div>
+          <button onClick={exporter} aria-label="Exporter en Excel"
+            className="shrink-0 flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">
+            <Download size={14} /> Excel
+          </button>
         </div>
-        <div className="rounded-xl bg-amber-50/70 border border-amber-100 px-4 py-3">
-          <div className="text-xs text-slate-500">Impôt à payer (0,5 %)</div>
-          <div className="text-2xl font-bold text-amber-700 tabular-nums">{dh2(r.impot)}</div>
-          <div className="text-xs text-slate-500">+ cotisation CNSS/AMO selon votre tranche</div>
+        <div className="mt-3 flex items-center gap-2">
+          <div className="flex-1 grid grid-cols-4 p-0.5 rounded-lg bg-slate-100">
+            {[1, 2, 3, 4].map(t => (
+              <button key={t} onClick={() => setTrimestre(t)}
+                className={`h-8 rounded-md text-sm font-medium transition ${trimestre === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
+                T{t}
+              </button>
+            ))}
+          </div>
+          <select value={annee} onChange={e => setAnnee(Number(e.target.value))}
+            className="h-9 px-2 rounded-lg text-sm border border-slate-200 bg-white text-slate-700">
+            {annees.map(a => <option key={a} value={a}>{a}</option>)}
+          </select>
         </div>
       </div>
 
-      <div className="mt-3">
-        <div className="flex justify-between text-xs text-slate-500">
-          <span>Plafond annuel {annee} : {dh(r.caCumule)} / {dh(PLAFOND_ANNUEL)}</span>
-          <span className={plafondPct >= 80 ? 'text-red-600 font-semibold' : ''}>{plafondPct} %</span>
+      <div className="p-4 sm:p-5 space-y-4">
+        {/* Montant à déclarer */}
+        <div className="rounded-xl bg-slate-900 text-white p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-400">{r.libelle.replace(/^T\d \d{4} /, '').replace(/[()]/g, '')} {annee}</span>
+            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${enCours ? 'bg-slate-700 text-slate-300' : joursRestants >= 0 ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-700 text-slate-400'}`}>
+              {enCours ? 'En cours' : joursRestants >= 0 ? `J-${joursRestants}` : 'Échu'}
+            </span>
+          </div>
+          <p className="text-xs text-slate-400 mt-3">Chiffre d'affaires à déclarer</p>
+          <p className="text-3xl font-semibold tabular-nums tracking-tight">{dh2(r.ca)}</p>
+          <div className="mt-4 grid grid-cols-2 divide-x divide-slate-700 border-t border-slate-700 pt-3">
+            <div className="pr-3">
+              <p className="text-[11px] text-slate-400">Impôt 0,5 %</p>
+              <p className="text-base font-semibold tabular-nums text-amber-300 whitespace-nowrap">{dh2(r.impot)}</p>
+            </div>
+            <div className="pl-3">
+              <p className="text-[11px] text-slate-400">Date limite</p>
+              <p className="text-base font-semibold whitespace-nowrap">{dateFr(r.echeance)}</p>
+            </div>
+          </div>
         </div>
-        <div className="mt-1 h-2 rounded-full bg-slate-100 overflow-hidden">
-          <div className={`h-full ${plafondPct >= 80 ? 'bg-red-500' : 'bg-emerald-500'}`} style={{ width: `${plafondPct}%` }} />
+
+        {/* Activité */}
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            ['Commandes', r.commandes, 'text-slate-800'],
+            ['Livrées', r.livrees, 'text-emerald-600'],
+            ['Retours', r.echecs, 'text-rose-600'],
+          ].map(([lib, v, c]) => (
+            <div key={lib} className="rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5">
+              <p className="text-[11px] text-slate-500">{lib}</p>
+              <p className={`text-xl font-semibold tabular-nums ${c}`}>{v.toLocaleString('fr-FR')}</p>
+            </div>
+          ))}
         </div>
-        {plafondPct >= 80 && (
-          <p className="mt-1 text-xs text-red-600">Proche du plafond de 500 000 DH : au-delà, le statut auto-entrepreneur ne convient plus — voir un comptable.</p>
-        )}
+
+        {/* Plafond */}
+        <div>
+          <div className="flex items-baseline justify-between text-xs">
+            <span className="text-slate-500">Plafond {annee}</span>
+            <span className="tabular-nums text-slate-600 whitespace-nowrap">
+              <strong className={plafondPct >= 80 ? 'text-rose-600' : 'text-slate-800'}>{dh(r.caCumule)}</strong> / {dh(PLAFOND_ANNUEL)}
+            </span>
+          </div>
+          <div className="mt-1.5 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+            <div className={`h-full rounded-full ${plafondPct >= 80 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${plafondPct}%` }} />
+          </div>
+          {plafondPct >= 80 && (
+            <p className="mt-1.5 text-xs text-rose-600">{plafondPct} % du plafond : au-delà de 500 000 DH, le statut ne convient plus. Voir un comptable.</p>
+          )}
+        </div>
+
+        {/* Livreurs */}
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Par livreur</h3>
+          <div className="rounded-xl border border-slate-100 divide-y divide-slate-100">
+            {livreurs.map(l => (
+              <div key={l.livreur} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-800 truncate">{l.livreur}</p>
+                  <p className="text-[11px] text-slate-400 tabular-nums">
+                    {l.livrees} livrés · {l.echecs} retours{l.frais ? ` · frais ${dh(l.frais)}` : ''}
+                  </p>
+                </div>
+                <p className="text-sm font-semibold tabular-nums text-slate-800 whitespace-nowrap">{dh(l.ca)}</p>
+              </div>
+            ))}
+            {!livreurs.length && <p className="px-3 py-4 text-center text-xs text-slate-300">Aucune commande sur ce trimestre</p>}
+          </div>
+        </div>
+
+        {/* Dépenses */}
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Dépenses du trimestre</h3>
+          <div className="rounded-xl border border-slate-100 p-3 space-y-2.5">
+            {lignesDepenses.map(([lib, v, couleur]) => (
+              <div key={lib}>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">{lib}</span>
+                  <span className="tabular-nums text-slate-800 whitespace-nowrap">{dh(v)}</span>
+                </div>
+                <div className="mt-1 h-1 rounded-full bg-slate-100 overflow-hidden">
+                  <div className={`h-full rounded-full ${couleur}`} style={{ width: `${Math.round((v / maxDep) * 100)}%` }} />
+                </div>
+              </div>
+            ))}
+            <div className="pt-2.5 mt-1 border-t border-slate-100 flex justify-between text-sm">
+              <span className="text-slate-500">Total dépenses</span>
+              <span className="tabular-nums font-medium text-slate-800 whitespace-nowrap">{dh(r.depenses.total)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="font-semibold text-slate-800">Résultat estimé</span>
+              <span className={`tabular-nums font-semibold whitespace-nowrap ${r.resultat >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{dh(r.resultat)}</span>
+            </div>
+          </div>
+        </div>
+
+        <p className="text-[11px] leading-relaxed text-slate-400">
+          L'impôt porte sur le chiffre d'affaires encaissé, sans déduire les dépenses. L'Excel contient le registre des recettes à conserver avec les factures du livreur.
+        </p>
       </div>
-
-      <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-500 text-xs">
-              <tr>
-                <th className="text-left px-3 py-2 font-medium">Livreur</th>
-                <th className="text-right px-3 py-2 font-medium">Livrés</th>
-                <th className="text-right px-3 py-2 font-medium">Retours</th>
-                <th className="text-right px-3 py-2 font-medium">CA</th>
-                <th className="text-right px-3 py-2 font-medium">Frais</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.livreurs.map((l, i) => (
-                <tr key={l.livreur} className={i % 2 ? 'bg-gray-50' : 'bg-white'}>
-                  <td className="px-3 py-1.5">{l.livreur}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{l.livrees}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{l.echecs}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums font-medium">{dh(l.ca)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{dh(l.frais)}</td>
-                </tr>
-              ))}
-              {!r.livreurs.length && (
-                <tr><td colSpan={5} className="px-3 py-4 text-center text-xs text-slate-300">Aucune commande sur ce trimestre</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-          <table className="w-full text-sm">
-            <tbody>
-              {[
-                ['Frais de livraison (factures)', r.depenses.fraisLivraison],
-                ['Publicité (Facebook / TikTok)', r.depenses.publicite],
-                ['Autres dépenses', r.depenses.autres],
-                ['Achat marchandise vendue (estimé)', r.depenses.achats],
-              ].map(([lib, v], i) => (
-                <tr key={lib} className={i % 2 ? 'bg-gray-50' : 'bg-white'}>
-                  <td className="px-3 py-1.5 text-slate-600">{lib}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{dh(v)}</td>
-                </tr>
-              ))}
-              <tr className="bg-slate-50 font-semibold text-slate-700 border-t border-slate-200">
-                <td className="px-3 py-2">Total dépenses</td>
-                <td className="px-3 py-2 text-right tabular-nums">{dh(r.depenses.total)}</td>
-              </tr>
-              <tr className="bg-emerald-50 font-semibold text-emerald-700">
-                <td className="px-3 py-2">Résultat estimé</td>
-                <td className="px-3 py-2 text-right tabular-nums">{dh(r.resultat)}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <p className="mt-2 text-[11px] text-slate-400">
-        L'impôt se calcule sur le CA encaissé, sans déduire les dépenses : elles servent au suivi et au comptable.
-        L'Excel contient le registre des recettes (chaque encaissement) à conserver avec les factures du livreur.
-      </p>
-    </div>
+    </section>
   );
 }
 
