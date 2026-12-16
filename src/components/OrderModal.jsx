@@ -320,7 +320,7 @@ export default function OrderModal({ order, onClose, onSave }) {
                   : (prod.size && !isNaN(prod.size) ? NUMERIC_SIZES : SIZE_OPTIONS);
                 const sizeOptions = sizes.includes(prod.size || '') || !prod.size ? sizes : [prod.size, ...sizes];
                 return (
-                  <div key={idx} className="flex items-center gap-2 bg-gray-50 rounded-lg p-2 border border-gray-100">
+                  <div key={idx} className="flex flex-wrap items-center gap-2 bg-gray-50 rounded-lg p-2 border border-gray-100">
                     <ProductSelect value={prod.name}
                       onChange={(v) => { updateProduct(idx, 'name', v); updateProduct(idx, 'size', ''); }}
                       products={stockProducts} />
@@ -338,7 +338,7 @@ export default function OrderModal({ order, onClose, onSave }) {
                       className="border border-gray-200 rounded-lg px-2 py-2 text-sm text-center text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-200 bg-white w-12 shrink-0"
                     />
                     <button onClick={() => removeProduct(idx)} aria-label="Supprimer"
-                      className="p-2 rounded-lg bg-red-500 text-white hover:bg-red-600 shrink-0 transition">
+                      className="ml-auto p-2 rounded-lg bg-red-500 text-white hover:bg-red-600 shrink-0 transition">
                       <Trash2 size={13} />
                     </button>
                   </div>

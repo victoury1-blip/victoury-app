@@ -35,9 +35,9 @@ export default function ProductSelect({ value, onChange, products, placeholder =
   }
 
   return (
-    <div className="relative flex-1 min-w-0" ref={ref}>
+    <div className="relative w-full basis-full min-w-0" ref={ref}>
       <button type="button" onClick={() => setOpen(o => !o)}
-        className={`w-full text-left border border-gray-200 rounded-lg px-2.5 py-2 text-sm truncate bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 ${value ? 'text-gray-800' : 'text-gray-400'}`}>
+        className={`w-full text-left border border-gray-200 rounded-lg px-2.5 py-2 text-sm whitespace-normal break-words leading-snug bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 ${value ? 'text-gray-800' : 'text-gray-400'}`}>
         {value || placeholder}
       </button>
       {open && (
