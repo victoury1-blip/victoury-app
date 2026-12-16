@@ -18,6 +18,41 @@ function sessionLecture() {
     }
   } catch { /* navigateur sans audioSession */ }
 }
+/* Deuxième parade (iOS sans audioSession, ou app installée sur l'écran
+   d'accueil) : une balise <audio> qui joue un silence en boucle fait passer
+   toute la page en catégorie « lecture média », que le bouton silencieux ne
+   coupe pas — Web Audio en profite. Technique éprouvée (unmute.js). Mise en
+   pause quand l'appli passe en arrière-plan, relancée au toucher suivant. */
+let silence = null;
+function wavSilencieux() {
+  const n = 4000; // 0,5 s à 8 kHz, 8 bits mono
+  const b = new Uint8Array(44 + n);
+  const v = new DataView(b.buffer);
+  const txt = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  txt(0, 'RIFF'); v.setUint32(4, 36 + n, true); txt(8, 'WAVE'); txt(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true); txt(36, 'data'); v.setUint32(40, n, true);
+  b.fill(128, 44);
+  let bin = '';
+  for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+function lancerSilence() {
+  try {
+    if (typeof document === 'undefined' || document.hidden) return;
+    if (!silence) {
+      silence = document.createElement('audio');
+      silence.setAttribute('x-webkit-airplay', 'deny');
+      silence.setAttribute('playsinline', '');
+      silence.preload = 'auto';
+      silence.loop = true;
+      silence.src = wavSilencieux();
+      silence.load();
+    }
+    if (silence.paused) silence.play().catch(() => {});
+  } catch { /* ignore */ }
+}
 function contexteAudio() {
   sessionLecture();
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -132,6 +167,7 @@ export function jouerErreur(reglages) { jouer('erreur', reglages); }
  *  "Démarrer le scan") : débloque l'AudioContext sur iPhone avant le premier
  *  vrai bip, pour que celui-ci ne soit jamais le tout premier son émis. */
 export function debloquerAudio() {
+  lancerSilence();
   try {
     const c = contexteAudio();
     // iOS ne débloque vraiment qu'en JOUANT quelque chose pendant le geste :
@@ -147,7 +183,13 @@ export function debloquerAudio() {
    Chaque toucher sur l'appli redébloque (utile aussi après un appel ou un
    retour d'arrière-plan, où iOS re-suspend le contexte). */
 if (typeof document !== 'undefined') {
-  const surGeste = () => { if (!ctx || ctx.state !== 'running') debloquerAudio(); };
+  const surGeste = () => {
+    if (!ctx || ctx.state !== 'running') debloquerAudio();
+    else lancerSilence();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && silence && !silence.paused) silence.pause();
+  });
   ['touchend', 'pointerdown', 'click', 'keydown'].forEach(t =>
     document.addEventListener(t, surGeste, { capture: true, passive: true }));
 }
