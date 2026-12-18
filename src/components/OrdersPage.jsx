@@ -4,7 +4,7 @@ import { isAffiliateSource, platformOfSource, platformOf } from '../lib/affiliat
 import useDebounce from '../hooks/useDebounce';
 import useSearchShortcut from '../hooks/useSearchShortcut';
 import Pagination, { paginate } from './Pagination';
-import { RE_RELANCE, BadgeRelance } from './orders/BadgeRelance';
+import NoteCommande from './orders/NoteCommande';
 import {
   Search,
   Filter,
@@ -87,19 +87,6 @@ const FALLBACK_CITIES = [
 
 function getOzoneConfig() {
   try { return JSON.parse(localStorage.getItem('auzone_config') || '{}'); } catch { return {}; }
-}
-
-/* Nettoie une note : retire les segments identiques répétés (anciennes données
-   « Note interne: X Note interne: X ») pour n'afficher qu'une seule fois. */
-function dedupeNote(note) {
-  if (!note) return note;
-  let lines = String(note).split(/\n+/).map(l => l.trim()).filter(Boolean);
-  // dédoublonnage exact
-  lines = lines.filter((l, i) => lines.indexOf(l) === i);
-  // retire un segment entièrement contenu dans un autre (ex. « Note interne: X »
-  // dans « Note interne: X / par WhatsApp »)
-  lines = lines.filter((l, i) => !lines.some((o, j) => j !== i && o.length > l.length && o.includes(l)));
-  return lines.join('\n');
 }
 
 function resolveCityId(cityName, cities) {
@@ -1191,41 +1178,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                           🎁 {promoCommande(order)}
                         </span>
                       )}
-                      {order.note && (() => {
-                        /* Les notes internes (ajoutées par l'équipe) ressortent
-                           en ambre, à part du texte automatique (« Commande du
-                           site », code promo…) qui reste en gris. */
-                        const lignes = dedupeNote(order.note).split('\n').map(l => l.trim()).filter(Boolean);
-                        const internes = lignes.filter(l => /^note interne\s*:/i.test(l)).map(l => l.replace(/^note interne\s*:\s*/i, ''));
-                        // Réservation (précommande du site) : à ne pas expédier avant l'arrivage.
-                        const reservations = lignes.filter(l => /^⏳\s*RÉSERVATION/i.test(l));
-                        // Relance d'un panier abandonné : un badge à la place de la longue phrase.
-                        const relance = lignes.some(l => RE_RELANCE.test(l));
-                        const autres = lignes.filter(l => !/^note interne\s*:/i.test(l) && !/^⏳\s*RÉSERVATION/i.test(l) && !RE_RELANCE.test(l));
-                        return (
-                          <>
-                            {reservations.length > 0 && (
-                              <p className="text-xs font-bold text-white bg-violet-600 rounded-lg px-2 py-1.5 leading-relaxed shadow-sm">
-                                ⏳ RÉSERVATION
-                              </p>
-                            )}
-                            {relance && <BadgeRelance />}
-                            {autres.length > 0 && (
-                              <p className="text-xs text-gray-600 leading-relaxed line-clamp-3 whitespace-pre-line">{autres.join('\n')}</p>
-                            )}
-                            {internes.map((t, i) => (
-                              <p key={i} dir="auto" className="text-xs font-semibold text-amber-900 bg-amber-50 border-l-4 border-amber-400 rounded px-2 py-1.5 leading-relaxed whitespace-pre-line">
-                                📝 {t}
-                              </p>
-                            ))}
-                          </>
-                        );
-                      })()}
-                      {order.noteLivraison && (
-                        <p className={`text-xs text-red-600 font-semibold leading-relaxed whitespace-pre-line ${order.note ? 'pt-2 border-t border-gray-200' : ''}`}>
-                          Note livraison:<br />{order.noteLivraison}
-                        </p>
-                      )}
+                      <NoteCommande note={order.note} noteLivraison={order.noteLivraison} />
                     </div>
                   ) : (
                     <span className="text-gray-300 text-xs">—</span>

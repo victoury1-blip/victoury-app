@@ -494,14 +494,19 @@ export default function ProfitPage({ orders = [], setOrders }) {
       return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
     };
     const inRange = (d) => d && (!applied.dateFrom || d >= applied.dateFrom) && (!applied.dateTo || d <= applied.dateTo);
-    const list = (orders || []).filter(o => inRange(dayOf(o)));
+    const list = (orders || []).filter(o => !o.is_deleted && !o.isDeleted && inRange(dayOf(o)));
     const total = list.length;
     const livre = list.filter(o => o.status === 'livre' || o.status === 'echange_recu').length;
     /* Toutes les issues sans encaissement, y compris celles qui n'arrivent jamais
        jusqu'au colis (annulée, injoignable) : les ignorer flatterait le taux. */
-    const perdu = list.filter(o => ['annule', 'injoignable', 'refuse', 'pas_reponse', 'black_liste'].includes(o.status)).length;
+    const perdu = list.filter(o => ['annule', 'injoignable', 'refuse', 'pas_reponse', 'black_liste', 'retour_recu', 'pret_retour'].includes(o.status)).length;
     const enCours = total - livre - perdu;
-    return { total, livre, perdu, enCours };
+    /* « En cours » mélangeait les colis réellement chez le livreur et les
+       commandes jamais parties (à confirmer, reportées, en attente de stock…) :
+       93 « en cours » alors que 20 seulement étaient expédiées. */
+    const enLivraison = list.filter(o => ['expedier', 'recu_livreur', 'pas_rep_lv', 'en_suivi'].includes(o.status)).length;
+    const nonExpediees = enCours - enLivraison;
+    return { total, livre, perdu, enCours, enLivraison, nonExpediees };
   }, [orders, applied]);
 
   /* Coût par commande LIVRÉE, et retour sur dépense calculé sur l'argent
@@ -716,8 +721,9 @@ export default function ProfitPage({ orders = [], setOrders }) {
           </div>
           {adKpis.enCours > 0 && (
             <p className="text-[11px] text-gray-500 mt-2">
-              {adKpis.enCours} commande(s) encore en cours sur cette période : les taux se
-              stabiliseront une fois leur sort connu.
+              Pas encore terminées sur cette période : <b>{adKpis.enLivraison}</b> chez le livreur (expédiées)
+              · <b>{adKpis.nonExpediees}</b> pas encore expédiées (à confirmer, reportées, en attente…).
+              Les taux se stabiliseront une fois leur sort connu.
             </p>
           )}
         </div>
