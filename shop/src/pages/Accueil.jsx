@@ -14,7 +14,7 @@ import { useSeo } from '../lib/seo';
 export default function Accueil({ collections, reglages, pret }) {
   useSeo({
     chemin: '/',
-    jsonLd: { '@context': 'https://schema.org', '@type': 'Organization', name: 'Victoury', url: 'https://victoury-maroc.com', logo: 'https://victoury-maroc.com/icon-512.png' },
+    jsonLd: { '@context': 'https://schema.org', '@type': 'Organization', name: 'Victoury', url: 'https://victoury-maroc.com', logo: 'https://victoury-maroc.com/icon-512.png', email: 'contact@victoury-maroc.com' },
   }, []);
   const { t } = useLang();
   const [produits, setProduits] = useState([]);

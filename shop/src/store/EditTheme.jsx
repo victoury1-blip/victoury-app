@@ -558,6 +558,8 @@ export default function EditTheme() {
               </div>
               <div><label className={label}>Appel (numéro)</label>
                 <input value={t.footer.contacts?.appel || ''} onChange={e => uFooter('contacts', { ...t.footer.contacts, appel: e.target.value })} placeholder="0612345678" className={champ} /></div>
+              <div><label className={label}>E-mail</label>
+                <input type="email" value={t.footer.contacts?.email || ''} onChange={e => uFooter('contacts', { ...t.footer.contacts, email: e.target.value.trim() })} placeholder="contact@victoury-maroc.com" className={champ} /></div>
               <div><label className={label}>Instagram (lien)</label>
                 <input value={t.footer.contacts?.instagram || ''} onChange={e => uFooter('contacts', { ...t.footer.contacts, instagram: e.target.value })} placeholder="https://instagram.com/…" className={champ} /></div>
               <div><label className={label}>TikTok (lien)</label>

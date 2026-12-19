@@ -140,7 +140,7 @@ export const THEME_DEFAUT = {
     paiement: { livraison: true, virement: true },
     // Icônes de contact toujours visibles (même vides) pour que l'admin voie
     // tout de suite lesquelles restent à renseigner.
-    contacts: { whatsapp: '', appel: '', instagram: '', tiktok: '', facebook: '' },
+    contacts: { whatsapp: '', appel: '', email: 'contact@victoury-maroc.com', instagram: '', tiktok: '', facebook: '' },
   },
 
   // Filtre par taille sur les pages de collection : pertinent quand une même

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Instagram, Facebook, Phone } from 'lucide-react';
+import { Instagram, Facebook, Phone, Mail } from 'lucide-react';
 import Wordmark from './Wordmark';
 import { IconeWhatsApp, IconeTikTok, IconeVisa, IconeMastercard, IconePayPal } from './icons';
 import { numeroWhatsApp } from '../lib/commande';
@@ -52,6 +52,7 @@ export default function Footer({ theme, collections, pret }) {
   const contactsDirects = [
     { cle: 'whatsapp', Icone: IconeWhatsApp, href: numeroWhatsApp(c.whatsapp) ? `https://wa.me/${numeroWhatsApp(c.whatsapp)}` : '', couleur: '#25D366' },
     { cle: 'appel', Icone: Phone, href: c.appel ? `tel:${c.appel}` : '', couleur: '#34B7F1' },
+    { cle: 'email', Icone: Mail, href: c.email ? `mailto:${c.email}` : '', couleur: '#EA4335' },
   ];
   const rangeeIcones = (items) => (
     <div className="flex justify-center gap-6">
@@ -103,6 +104,9 @@ export default function Footer({ theme, collections, pret }) {
             <div>
               <h3 className="text-base uppercase tracking-widest opacity-60 mb-3.5 font-medium">{t('contact')}</h3>
               {rangeeIcones(contactsDirects)}
+              {c.email && (
+                <a href={`mailto:${c.email}`} className="block mt-3 text-sm opacity-80 hover:opacity-100 break-all">{c.email}</a>
+              )}
             </div>
           </div>
         </div>
