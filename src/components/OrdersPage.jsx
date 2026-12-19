@@ -26,6 +26,7 @@ import {
   X,
   Trash2,
   History,
+  PackagePlus,
   AlertTriangle,
   BookmarkPlus,
   Bookmark,
@@ -54,6 +55,8 @@ import { recordHistory } from '../lib/orderHistory';
 import { decrementerStockManuel, ajusterStockManuelSiConfirmeeModifiee } from '../lib/stockManuel';
 import StatusBadge from './orders/StatusBadge';
 import HistoryModal from './orders/HistoryModal';
+import RemettreStockModal from './orders/RemettreStockModal';
+import { estImportSheet } from '../lib/colisRetours';
 import CustomerHistoryModal from './orders/CustomerHistoryModal';
 import StatusChangeModal from './orders/StatusChangeModal';
 import NewOrderModal from './orders/NewOrderModal';
@@ -408,6 +411,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
   const [toasts, setToasts] = useState([]);
   const [modifiedIds, setModifiedIds] = useState(new Set());
   const [historyOrder, setHistoryOrder] = useState(null);
+  const [stockOrder, setStockOrder] = useState(null);
   const [customerHistory, setCustomerHistory] = useState(null);
   const [chicSending, setChicSending] = useState(null);
 
@@ -1243,6 +1247,15 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                     >
                       <History size={13} />
                     </button>
+                    {!estImportSheet(order) && (
+                      <button
+                        onClick={() => setStockOrder(order)}
+                        className={`p-1.5 rounded transition-colors ${order.recipient?.stockRemis ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'}`}
+                        title={order.recipient?.stockRemis ? `Déjà remis en stock le ${order.recipient.stockRemis.le}` : 'Remettre en stock'} aria-label="Remettre en stock"
+                      >
+                        <PackagePlus size={13} />
+                      </button>
+                    )}
                     <button
                       onClick={() => {
                         if (window.confirm(`Supprimer la commande ${order.id} ?`)) {
@@ -1343,6 +1356,15 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                   >
                     <History size={15} />
                   </button>
+                  {!estImportSheet(order) && (
+                    <button
+                      onClick={() => setStockOrder(order)}
+                      className={`p-2 rounded-lg transition-colors ${order.recipient?.stockRemis ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'}`}
+                      title={order.recipient?.stockRemis ? `Déjà remis en stock le ${order.recipient.stockRemis.le}` : 'Remettre en stock'} aria-label="Remettre en stock"
+                    >
+                      <PackagePlus size={15} />
+                    </button>
+                  )}
                   <button
                     onClick={() => {
                       if (window.confirm(`Supprimer la commande ${order.id} ?`)) {
@@ -1434,6 +1456,10 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
             }
           }}
         />
+      )}
+
+      {stockOrder && (
+        <RemettreStockModal order={stockOrder} setOrders={setOrders} onClose={() => setStockOrder(null)} />
       )}
 
       {/* History Modal */}

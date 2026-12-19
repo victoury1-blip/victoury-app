@@ -47,3 +47,31 @@ export async function retirerDuStockBoutique(orders) {
   }
   return { retirees, introuvables };
 }
+
+/* Remet en stock du site les pièces d'une commande annulée, en double, ou
+ * dont on retire des articles. L'admin choisit quelles lignes (et combien)
+ * remettre. Écriture directe (compte connecté), +qté sur la taille. */
+export async function chargerProduitsBoutique() {
+  const { data, error } = await supabase.from('shop_products').select('slug, name, sizes:shop_product_sizes(id, size, stock)');
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+/** lignes : [{ slug, size, qty }] — renvoie le nombre de pièces remises et les échecs. */
+export async function remettreEnStockBoutique(lignes, produits) {
+  const parSlug = new Map((produits || []).map(p => [p.slug, p]));
+  let remises = 0; const echecs = [];
+  for (const l of lignes || []) {
+    const qty = Math.max(0, Math.min(100, Number(l.qty) || 0));
+    if (!qty) continue;
+    const p = parSlug.get(l.slug);
+    const t = p?.sizes?.find(x => String(x.size) === String(l.size));
+    if (!t) { echecs.push(`${p?.name || l.slug} ${l.size}`); continue; }
+    // Relu juste avant d'écrire : une vente entre-temps ne doit pas être écrasée.
+    const { data: cur, error: e1 } = await supabase.from('shop_product_sizes').select('stock').eq('id', t.id).maybeSingle();
+    if (e1 || !cur) { echecs.push(`${p.name} ${l.size}`); continue; }
+    const { error: e2 } = await supabase.from('shop_product_sizes').update({ stock: (cur.stock || 0) + qty }).eq('id', t.id);
+    if (e2) echecs.push(`${p.name} ${l.size}`); else remises += qty;
+  }
+  return { remises, echecs };
+}
