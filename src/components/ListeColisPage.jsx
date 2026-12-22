@@ -1,5 +1,5 @@
 import { recupererLivreurOzon } from '../lib/ozonLivreur';
-import { telephoneWhatsApp } from '../lib/telephoneWhatsApp';
+import { telephoneWhatsApp, numeroWaMe } from '../lib/telephoneWhatsApp';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import useDebounce from '../hooks/useDebounce';
 import { supabase } from '../lib/supabase';
@@ -1812,10 +1812,7 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                   onClick={() => {
                     // Numéro international (chiffres, 212 sans le 0) + lien wa.me
                     // universel : ouvre la bonne discussion sur WhatsApp ET Business.
-                    let d = String(whatsappPopup.phone || '').replace(/\D/g, '');
-                    if (d.startsWith('212')) { /* ok */ }
-                    else if (d.startsWith('0')) d = '212' + d.slice(1);
-                    else if (d.length === 9) d = '212' + d;
+                    const d = numeroWaMe(whatsappPopup.phone);
                     window.open(`https://wa.me/${d}?text=${encodeURIComponent(whatsappPopup.msg)}`, '_blank', 'noopener');
                     if (whatsappPopup.markSent) markLivreurSent(whatsappPopup.orderId);
                     setWhatsappPopup(null);

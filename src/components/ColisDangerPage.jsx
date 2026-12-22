@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { telephoneWhatsApp } from '../lib/telephoneWhatsApp';
+import { telephoneWhatsApp, numeroWaMe } from '../lib/telephoneWhatsApp';
 import { AlertTriangle, MessageCircle, Phone, CheckCircle2, Truck } from 'lucide-react';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import PhoneChip from './PhoneChip';
@@ -23,12 +23,7 @@ const NIVEAUX = {
   1: { label: 'À surveiller', cls: 'bg-amber-100 text-amber-800' },
 };
 
-const numeroWa = (tel) => {
-  const d = String(tel || '').replace(/\D/g, '');
-  if (d.startsWith('212')) return d;
-  if (d.startsWith('0')) return '212' + d.slice(1);
-  return d.length === 9 ? '212' + d : d;
-};
+const numeroWa = (tel) => numeroWaMe(tel);
 
 export function lireTraitesLocal() {
   try { return JSON.parse(localStorage.getItem(CLE) || '{}'); } catch { return {}; }

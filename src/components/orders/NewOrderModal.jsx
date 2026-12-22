@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { prixParDefaut, livreurParDefaut } from '../../lib/defautsCommande';
 import { noteAvecWhatsApp } from '../../lib/telephoneWhatsApp';
+import PaysWhatsApp from './PaysWhatsApp';
 import ConseilTaille, { optionPour } from './ConseilTaille';
 import { X, Plus, Check, Trash2 } from 'lucide-react';
 import { useStatuses } from '../../contexts/StatusContext';
@@ -257,6 +258,7 @@ export default function NewOrderModal({ onClose, onSave, orders = [] }) {
                 <input value={form.telephone} onChange={(e) => u('telephone', e.target.value)} className={inputCls} placeholder="+212..." />
                 <input value={form.whatsapp} onChange={(e) => u('whatsapp', e.target.value)} inputMode="tel"
                   className={`${inputCls} mt-1.5 text-sm !border-green-400 placeholder:text-gray-400`} placeholder="WhatsApp (si autre numéro)" />
+                <PaysWhatsApp numero={form.whatsapp} />
               </Field>
               <Field label="Adresse" icon="📍">
                 <input value={form.adresse} onChange={(e) => u('adresse', e.target.value)} className={inputCls} placeholder="Adresse" />

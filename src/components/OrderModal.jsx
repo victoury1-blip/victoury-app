@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { MOTIFS, STATUTS_AVEC_MOTIF } from '../lib/motifsRetour';
 import ConseilTaille, { optionPour } from './orders/ConseilTaille';
 import { noteAvecWhatsApp } from '../lib/telephoneWhatsApp';
+import PaysWhatsApp from './orders/PaysWhatsApp';
 import { X, Check, Plus, Trash2 } from 'lucide-react';
 import { useStatuses } from '../contexts/StatusContext';
 import { loadProducts, SIZE_OPTIONS, NUMERIC_SIZES } from '../data/products';
@@ -264,6 +265,7 @@ export default function OrderModal({ order, onClose, onSave }) {
                   className={`${inputCls} mt-1.5 text-sm !border-green-400 placeholder:text-gray-400`}
                   placeholder="WhatsApp (si autre numéro)"
                 />
+                <PaysWhatsApp numero={form.recipient.whatsapp} />
               </Field>
 
               <Field label="Adresse" icon="📍">

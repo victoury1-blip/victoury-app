@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Phone, MessageCircle } from 'lucide-react';
+import { numeroWaMe, paysDuNumero } from '../lib/telephoneWhatsApp';
 
 export default function ContactModal({ phone, whatsapp, onClose }) {
   const clean = (phone || '').replace(/\s+/g, '');
@@ -13,10 +14,8 @@ export default function ContactModal({ phone, whatsapp, onClose }) {
 
   function openWhatsApp() {
     // Numéro au format international (chiffres uniquement, 212 sans le 0).
-    let d = (whatsapp || phone || '').replace(/\D/g, '');
-    if (d.startsWith('212')) { /* déjà international */ }
-    else if (d.startsWith('0')) d = '212' + d.slice(1);
-    else if (d.length === 9) d = '212' + d; // 6/7xxxxxxx sans le 0
+    // (indicatif du pays pour un numéro de l'étranger : +966…, +33…)
+    const d = numeroWaMe(whatsapp || phone);
     // wa.me : lien universel qui ouvre la bonne discussion sur WhatsApp ET
     // WhatsApp Business, Android comme iOS (contrairement à l'intent w4b figé).
     window.open(`https://wa.me/${d}`, '_blank', 'noopener');
@@ -47,7 +46,7 @@ export default function ContactModal({ phone, whatsapp, onClose }) {
           >
             <MessageCircle size={22} />
             <span className="text-sm">WhatsApp</span>
-            {autreWa && <span className="text-[11px] font-mono opacity-90">{autreWa}</span>}
+            {autreWa && <span className="text-[11px] font-mono opacity-90">{paysDuNumero(autreWa)?.iso && paysDuNumero(autreWa).iso !== 'MA' ? `${paysDuNumero(autreWa).drapeau} ` : ''}{autreWa}</span>}
           </button>
         </div>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { telephoneWhatsApp } from '../lib/telephoneWhatsApp';
+import { telephoneWhatsApp, numeroWaMe } from '../lib/telephoneWhatsApp';
 import { isAffiliateSource, platformOfSource, platformOf } from '../lib/affiliatePlatforms';
 import useDebounce from '../hooks/useDebounce';
 import useSearchShortcut from '../hooks/useSearchShortcut';
@@ -1557,10 +1557,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
               <button
                 className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white bg-green-500 hover:bg-green-600 flex items-center justify-center gap-2"
                 onClick={() => {
-                  let d = String(whatsappPopup.phone || '').replace(/\D/g, '');
-                  if (d.startsWith('212')) { /* ok */ }
-                  else if (d.startsWith('0')) d = '212' + d.slice(1);
-                  else if (d.length === 9) d = '212' + d;
+                  const d = numeroWaMe(whatsappPopup.phone);
                   window.open(`https://wa.me/${d}?text=${encodeURIComponent(whatsappPopup.msg)}`, '_blank', 'noopener');
                   setWhatsappPopup(null);
                 }}
