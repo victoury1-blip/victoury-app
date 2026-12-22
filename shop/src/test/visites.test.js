@@ -14,13 +14,38 @@ describe('statistiques de visites', () => {
   });
 
   it('une seule visite par onglet et par jour, avec un identifiant stable', () => {
+    vi.useFakeTimers();
     enregistrerVisite();
     enregistrerVisite();
+    vi.advanceTimersByTime(3000);
+    vi.useRealTimers();
     expect(insert).toHaveBeenCalledTimes(1);
     const ligne = insert.mock.calls[0][0];
     expect(ligne.type).toBe('visite');
     expect(ligne.visiteur.length).toBeGreaterThanOrEqual(8);
     expect(localStorage.getItem('victoury_visiteur')).toBe(ligne.visiteur);
+  });
+
+  it('un préchargement caché (pub Instagram) ne compte pas comme visite', () => {
+    vi.useFakeTimers();
+    const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    enregistrerVisite();
+    vi.advanceTimersByTime(10000);
+    expect(insert).not.toHaveBeenCalled();
+    // La personne ouvre réellement la page : comptée après 2,5 s visibles.
+    vis.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(1000);
+    expect(insert).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2000);
+    expect(insert).toHaveBeenCalledTimes(1);
+    vis.mockRestore(); vi.useRealTimers();
+  });
+
+  it('un même produit ajouté plusieurs fois ne compte qu’un clic « Acheter »', () => {
+    enregistrerAjoutPanier('Ensemble Sport Noir');
+    enregistrerAjoutPanier('Ensemble Sport Noir');
+    expect(insert).toHaveBeenCalledTimes(1);
   });
 
   it("ne compte pas l'administration", () => {

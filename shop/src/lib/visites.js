@@ -68,18 +68,52 @@ function premiereFois(cle) {
   } catch { return false; }
 }
 
+/* ── Une vraie visite, pas un préchargement ──
+ * Instagram / Facebook (et Chrome) chargent souvent la page d'une pub EN
+ * AVANCE, onglet caché, avant tout clic : le code tournait et comptait une
+ * « session » pour quelqu'un qui n'a jamais vu le site (31 000 sessions pour
+ * 32 commandes). On ne compte désormais qu'une page réellement affichée
+ * pendant au moins 2,5 s, ou dès le premier geste (toucher, défilement). */
+const DELAI_VISIBLE_MS = 2500;
+function quandVraimentVue(cb) {
+  if (typeof document === 'undefined') return;
+  let fait = false, minuteur = null;
+  const gestes = ['pointerdown', 'touchstart', 'scroll', 'keydown'];
+  const nettoyer = () => {
+    clearTimeout(minuteur);
+    document.removeEventListener('visibilitychange', surVisibilite);
+    document.removeEventListener('prerenderingchange', surVisibilite);
+    gestes.forEach(g => window.removeEventListener(g, surGeste, true));
+  };
+  const valider = () => { if (fait) return; fait = true; nettoyer(); cb(); };
+  const visible = () => document.visibilityState === 'visible' && !document.prerendering;
+  function surVisibilite() {
+    clearTimeout(minuteur);
+    if (visible()) minuteur = setTimeout(valider, DELAI_VISIBLE_MS);
+  }
+  function surGeste() { if (visible()) valider(); }
+  document.addEventListener('visibilitychange', surVisibilite);
+  document.addEventListener('prerenderingchange', surVisibilite);
+  gestes.forEach(g => window.addEventListener(g, surGeste, { capture: true, passive: true }));
+  surVisibilite();
+}
+
 /** Une visite par onglet et par jour (les changements de page ne comptent pas). */
 export function enregistrerVisite() {
   const c = contexte();
   if (!c) return;
-  if (!premiereFois('visite')) return;
-  envoyer({ visiteur: c.visiteur, type: 'visite', source: c.source, appareil: c.appareil, page: window.location.pathname.slice(0, 200) });
+  const page = window.location.pathname.slice(0, 200);
+  quandVraimentVue(() => {
+    if (!premiereFois('visite')) return;
+    envoyer({ visiteur: c.visiteur, type: 'visite', source: c.source, appareil: c.appareil, page });
+  });
 }
 
 /** Un ajout au panier (nom du produit pour le classement des produits). */
 export function enregistrerAjoutPanier(nomProduit) {
   const c = contexte();
-  if (!c) return;
+  // Un même produit cliqué plusieurs fois dans l'onglet ne compte qu'une fois.
+  if (!c || !premiereFois(`panier_${String(nomProduit || '').slice(0, 60)}`)) return;
   envoyer({ visiteur: c.visiteur, type: 'panier', source: c.source, appareil: c.appareil, produit: String(nomProduit || '').slice(0, 200) || null });
 }
 
