@@ -702,18 +702,18 @@ export default function FournisseurPage() {
   return (
     <div className="p-4 sm:p-6 page-enter">
       <div className="flex items-center justify-between mb-5">
-        <div className="flex items-center gap-2">
-          <span className="p-2 rounded-xl bg-amber-100"><Truck size={18} className="text-amber-600" /></span>
-          <h1 className="text-xl font-bold text-gray-800">Fournisseur</h1>
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="p-2 rounded-xl bg-amber-100 shrink-0"><Truck size={18} className="text-amber-600" /></span>
+          <h1 className="text-xl font-bold text-gray-800 truncate">Fournisseur</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setBonRetourOuvert(true)}
-            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition">
-            <Undo2 size={16} /> Bon de retour
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button onClick={() => setBonRetourOuvert(true)} title="Bon de retour"
+            className="flex items-center gap-1 sm:gap-2 bg-orange-500 hover:bg-orange-600 text-white px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+            <Undo2 size={14} /> <span className="sm:hidden">Retour</span><span className="hidden sm:inline">Bon de retour</span>
           </button>
           <button onClick={openAddModal}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
-            <Plus size={16} /> Ajouter
+            className="flex items-center gap-1 sm:gap-2 bg-blue-600 hover:bg-blue-700 text-white px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+            <Plus size={14} /> Ajouter
           </button>
         </div>
       </div>

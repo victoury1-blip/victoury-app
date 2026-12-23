@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { X, ScanLine } from 'lucide-react';
 import { findOrderByCode } from '../../lib/scanUtils';
+import BoutonFlash from '../BoutonFlash';
 import useBarcodeScanner from '../../hooks/useBarcodeScanner';
 import { jouerBip, jouerErreur, debloquerAudio } from '../../lib/beep';
 
@@ -21,7 +22,7 @@ export default function ScanModal({ orders, onFound, onClose }) {
   const processCodeRef = useRef(processCode);
   useEffect(() => { processCodeRef.current = processCode; }, [processCode]);
 
-  useBarcodeScanner(scanning, 'colis-scanner-video', 
+  const scanner = useBarcodeScanner(scanning, 'colis-scanner-video', 
     (code) => processCodeRef.current(code),
     (reason) => { setMsg({ text: reason, error: true }); setScanning(false); }
   );
@@ -57,6 +58,7 @@ export default function ScanModal({ orders, onFound, onClose }) {
             <div className="rounded-xl overflow-hidden">
               <div className="relative bg-black overflow-hidden" style={{ height: 240 }}>
                 <video id="colis-scanner-video" className="w-full h-full object-cover" playsInline muted />
+<BoutonFlash scanner={scanner} />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <div className="relative w-40 h-40">
                     <div className="absolute top-0 left-0 w-7 h-7 border-t-4 border-l-4 border-white rounded-tl" />

@@ -1,4 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+const CLE_FLASH = 'victoury_flash_scan';
+const flashVoulu = () => { try { return localStorage.getItem(CLE_FLASH) !== '0'; } catch { return true; } };
 import jsQR from 'jsqr';
 
 /**
@@ -13,6 +16,22 @@ import jsQR from 'jsqr';
  * @param {(reason: string) => void} onError  erreur caméra lisible
  */
 export default function useBarcodeScanner(active, videoId, onCode, onError) {
+  /* Flash (lampe torche) : allumé d'office quand le téléphone le permet
+     (dépôt sombre, étiquettes brillantes), éteignable — le choix est gardé. */
+  const trackRef = useRef(null);
+  const [flashDispo, setFlashDispo] = useState(false);
+  const [flashAllume, setFlashAllume] = useState(false);
+  const appliquerFlash = useCallback(async (on) => {
+    const t = trackRef.current;
+    if (!t) return false;
+    try { await t.applyConstraints({ advanced: [{ torch: on }] }); setFlashAllume(on); return true; }
+    catch { return false; }
+  }, []);
+  const basculerFlash = useCallback(() => {
+    const on = !flashAllume;
+    try { localStorage.setItem(CLE_FLASH, on ? '1' : '0'); } catch { /* ignore */ }
+    appliquerFlash(on);
+  }, [flashAllume, appliquerFlash]);
   const onCodeRef = useRef(onCode);
   const onErrorRef = useRef(onError);
   useEffect(() => { onCodeRef.current = onCode; }, [onCode]);
@@ -44,6 +63,17 @@ export default function useBarcodeScanner(active, videoId, onCode, onError) {
           const caps = track.getCapabilities?.() || {};
           if (caps.focusMode?.includes('continuous')) {
             await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          }
+        } catch {}
+
+        // Flash : seulement si la caméra le propose (Android Chrome, iPhone
+        // récents) ; sinon aucun bouton n'est montré.
+        trackRef.current = track;
+        try {
+          const caps = track.getCapabilities?.() || {};
+          if (caps.torch) {
+            setFlashDispo(true);
+            if (flashVoulu()) await appliquerFlash(true);
           }
         } catch {}
 
@@ -112,10 +142,14 @@ export default function useBarcodeScanner(active, videoId, onCode, onError) {
     start();
     return () => {
       stopped = true;
+      trackRef.current = null;
+      setFlashDispo(false); setFlashAllume(false);
       clearTimeout(timerId);
       try { stream?.getTracks().forEach(t => t.stop()); } catch {}
       const v = document.getElementById(videoId);
       if (v) v.srcObject = null;
     };
-  }, [active, videoId]);
+  }, [active, videoId, appliquerFlash]);
+
+  return { flashDispo, flashAllume, basculerFlash };
 }

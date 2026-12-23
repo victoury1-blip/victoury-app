@@ -4,6 +4,7 @@ import { QrCode, CheckCircle, Package, List, Trash2, X, ArrowLeft, Eye, Lock, Fi
 import { supabase } from '../lib/supabase';
 import { printBon } from '../lib/printBon';
 import { findOrderByCode, checkRamassageScan } from '../lib/scanUtils';
+import BoutonFlash from './BoutonFlash';
 import useBarcodeScanner from '../hooks/useBarcodeScanner';
 import { fmtDate, now } from '../lib/dateUtils';
 import { jouerBip, jouerErreur, debloquerAudio } from '../lib/beep';
@@ -127,7 +128,7 @@ function ScannerPage({ orders, setOrders }) {
   const processScannedCodeRef = useRef(processScannedCode);
   useEffect(() => { processScannedCodeRef.current = processScannedCode; }, [processScannedCode]);
 
-  useBarcodeScanner(scanning, 'ramassage-scanner-video', 
+  const scanner = useBarcodeScanner(scanning, 'ramassage-scanner-video', 
     (code) => processScannedCodeRef.current(code),
     (reason) => { showMessage(reason, 'error'); setScanning(false); }
   );
@@ -375,6 +376,7 @@ function ScannerPage({ orders, setOrders }) {
             </div>
             <div className="relative bg-black overflow-hidden" style={{ height: 300 }}>
               <video id="ramassage-scanner-video" className="w-full h-full object-cover" playsInline muted />
+<BoutonFlash scanner={scanner} />
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div className="relative w-48 h-48">
                   <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl" />

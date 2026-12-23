@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import { printBon } from '../lib/printBon';
 import { findOrderByCode, checkRetourScan, retourTargetStatus } from '../lib/scanUtils';
+import BoutonFlash from './BoutonFlash';
 import useBarcodeScanner from '../hooks/useBarcodeScanner';
 import { fmtDate, now } from '../lib/dateUtils';
 import { jouerBip, jouerErreur, debloquerAudio } from '../lib/beep';
@@ -106,7 +107,7 @@ function ScannerRetourPage({ orders, setOrders }) {
   const processScannedCodeRef = useRef(processScannedCode);
   useEffect(() => { processScannedCodeRef.current = processScannedCode; }, [processScannedCode]);
 
-  useBarcodeScanner(scanning, 'retour-scanner-video', 
+  const scanner = useBarcodeScanner(scanning, 'retour-scanner-video', 
     (code) => processScannedCodeRef.current(code),
     (reason) => { showMessage(reason, 'error'); setScanning(false); }
   );
@@ -337,6 +338,7 @@ function ScannerRetourPage({ orders, setOrders }) {
             </div>
             <div className="relative bg-black overflow-hidden" style={{ height: 300 }}>
               <video id="retour-scanner-video" className="w-full h-full object-cover" playsInline muted />
+<BoutonFlash scanner={scanner} />
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div className="relative w-48 h-48">
                   <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl" />
