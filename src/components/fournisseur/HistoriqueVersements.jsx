@@ -9,7 +9,7 @@ const fmt = (n) => `${Math.round(n).toLocaleString('fr-FR')} DH`;
 /* Historique de TOUS les versements (espèces, virement, chèque) avec leur
    date, leur bon et leurs reçus — le plus récent en haut. */
 export default function HistoriqueVersements({ factures, methods, methodOf, onAjouterRecu, onSupprimerRecu }) {
-  const [ouvert, setOuvert] = useState(true);
+  const [ouvert, setOuvert] = useState(false); // replié par défaut
   const [filtre, setFiltre] = useState('tous');
   const tous = useMemo(() => tousLesVersements(factures), [factures]);
   const totaux = useMemo(() => totauxParMoyen(tous), [tous]);
