@@ -230,12 +230,15 @@ function PaiementModal({ facture, reste, onClose, onSave, onAjouterRecu, onSuppr
 
 function RetourModal({ facture, onClose, onSave }) {
   const items = facture?.items || [];
+  // Bon de retour seul (sans articles achetés) : on choisit le modèle rendu.
+  const libre = items.length === 0;
   const [form, setForm] = useState(() => ({
     itemId: items.length === 1 ? items[0].id : '',
     qte: '',
     prix: items.length === 1 ? String(items[0].prix || '') : '',
     date: todayFr(),
     note: '',
+    modele: '', couleur: '', autre: false,
   }));
   const choisirArticle = (id) => {
     const it = items.find(i => i.id === id);
@@ -252,12 +255,41 @@ function RetourModal({ facture, onClose, onSave }) {
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div>
             <h2 className="font-bold text-gray-900">Retour au fournisseur</h2>
-            <p className="text-xs text-gray-400 mt-0.5">{facture.ref} · pièces défectueuses renvoyées</p>
+            <p className="text-xs text-gray-400 mt-0.5">{facture ? facture.ref : 'Nouveau bon de retour'} · pièces renvoyées au fournisseur</p>
           </div>
           <button onClick={onClose} aria-label="Fermer" className="p-1.5 rounded hover:bg-gray-100"><X size={15} className="text-gray-400" /></button>
         </div>
 
         <div className="p-5 space-y-4">
+          {libre && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Modèle rendu</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {MODELES_FOURNISSEUR.map(m => (
+                    <button key={m.modele} type="button"
+                      onClick={() => setForm(p => ({ ...p, modele: m.modele, prix: String(m.prix), autre: false }))}
+                      className={`text-left border rounded-xl px-3 py-2.5 transition ${form.modele === m.modele && !form.autre ? 'border-orange-400 bg-orange-50 ring-2 ring-orange-200' : 'border-gray-200 hover:bg-gray-50'}`}>
+                      <p className="text-sm font-semibold text-gray-800">{m.modele}</p>
+                      <p className="text-xs text-gray-500">{m.prix} DH la pièce</p>
+                    </button>
+                  ))}
+                </div>
+                {!form.autre ? (
+                  <button type="button" onClick={() => setForm(p => ({ ...p, autre: true, modele: '' }))} className="mt-2 text-xs text-gray-500 hover:text-gray-700">+ Autre modèle</button>
+                ) : (
+                  <input value={form.modele} autoFocus onChange={(e) => setForm(p => ({ ...p, modele: e.target.value }))}
+                    className={fieldCls + ' w-full mt-2'} placeholder="Nom du modèle" />
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Couleur(s) <span className="text-gray-400">— facultatif</span></label>
+                <input value={form.couleur} onChange={(e) => setForm(p => ({ ...p, couleur: e.target.value }))}
+                  className={fieldCls + ' w-full'} placeholder="Ex: bleu, noir" />
+              </div>
+            </div>
+          )}
+
           {items.length > 0 && (
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1.5">Article</label>
@@ -308,10 +340,11 @@ function RetourModal({ facture, onClose, onSave }) {
           <button onClick={() => onSave({
               id: `RET${Date.now()}${Math.floor(Math.random() * 1000)}`,
               itemId: form.itemId || null,
-              modele: article ? `${article.modele}${article.couleur ? ` (${article.couleur})` : ''}` : '',
+              modele: article ? `${article.modele}${article.couleur ? ` (${article.couleur})` : ''}`
+                : libre ? `${form.modele.trim()}${form.couleur.trim() ? ` (${form.couleur.trim()})` : ''}` : '',
               qte, prix, date: form.date.trim() || todayFr(), note: form.note.trim(),
             })}
-            disabled={qte <= 0 || prix <= 0}
+            disabled={qte <= 0 || prix <= 0 || (libre && !form.modele.trim())}
             className="flex-1 py-2.5 rounded-lg bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600 disabled:opacity-40">
             Enregistrer
           </button>
@@ -579,6 +612,19 @@ export default function FournisseurPage() {
     }));
   }
 
+  /* Bon de retour seul : un bon qui ne contient QUE des pièces rendues. Son
+     total est négatif et vient en déduction du reste à payer global. */
+  const [bonRetourOuvert, setBonRetourOuvert] = useState(false);
+  function creerBonRetour(retour) {
+    const bon = {
+      id: `FA${Date.now()}`, ref: nextRef(factures), type: 'retour',
+      date: new Date().toLocaleDateString('fr-FR'), status: 'cloturee', items: [], retours: [retour],
+    };
+    persist([bon, ...factures]);
+    setBonRetourOuvert(false);
+    toast.success(`Bon de retour ${bon.ref} : −${retourMontant(retour).toLocaleString('fr-FR')} DH`);
+  }
+
   /* ── Retours ── */
   function addRetour(factureId, retour) {
     persist(factures.map(f => f.id === factureId
@@ -649,10 +695,16 @@ export default function FournisseurPage() {
           <span className="p-2 rounded-xl bg-amber-100"><Truck size={18} className="text-amber-600" /></span>
           <h1 className="text-xl font-bold text-gray-800">Fournisseur</h1>
         </div>
-        <button onClick={openAddModal}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
-          <Plus size={16} /> Ajouter
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setBonRetourOuvert(true)}
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition">
+            <Undo2 size={16} /> Bon de retour
+          </button>
+          <button onClick={openAddModal}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+            <Plus size={16} /> Ajouter
+          </button>
+        </div>
       </div>
 
       {/* Résumé global */}
@@ -692,6 +744,7 @@ export default function FournisseurPage() {
           const fRet = retoursMontantOf(f);
           const fCout = factureNet(f);
           const ouverte = f.status === 'ouverte';
+          const estRetour = f.type === 'retour';
           const fPaye = paidOf(f);
           const fDu = fCout - fPaye;
           const solde = fDu <= 0 && factureCout(f) > 0;
@@ -728,6 +781,11 @@ export default function FournisseurPage() {
                       📦 Prise le {f.datePrise}
                     </span>
                   )}
+                  {estRetour ? (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full font-bold border bg-orange-500 text-white border-orange-500 whitespace-nowrap">
+                      ↩ Bon de retour · −{fRet.toLocaleString('fr-FR')} DH déduits
+                    </span>
+                  ) : (<>
                   <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold border whitespace-nowrap ${
                     ouverte ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-500 border-gray-200'
                   }`}>
@@ -741,8 +799,9 @@ export default function FournisseurPage() {
                   }`}>
                     {solde ? 'Soldée' : fPaye > 0 ? `Reste ${fDu.toLocaleString('fr-FR')} DH` : 'Non payée'}
                   </span>
+                  </>)}
                   {/* Retours rendus au fournisseur : visibles sans ouvrir le bon. */}
-                  {(f.retours || []).length > 0 && (
+                  {!estRetour && (f.retours || []).length > 0 && (
                     <span className="text-[11px] px-2 py-0.5 rounded-full font-bold border bg-red-600 text-white border-red-600 whitespace-nowrap"
                       title="Pièces retournées au fournisseur (déjà déduites du total)">
                       ↩ Retour {retoursQtyOf(f)} pcs · −{fRet.toLocaleString('fr-FR')} DH
@@ -762,7 +821,7 @@ export default function FournisseurPage() {
                         <Lock size={13} /> Clôturer
                       </button>
                     </>
-                  ) : (
+                  ) : estRetour ? null : (
                     <button onClick={() => rouvrirFacture(f.id)}
                       className="text-xs border border-gray-300 text-gray-600 hover:bg-gray-100 px-2.5 py-1.5 rounded-lg font-semibold transition whitespace-nowrap flex items-center gap-1">
                       Rouvrir
@@ -779,10 +838,10 @@ export default function FournisseurPage() {
                     className="text-xs bg-orange-500 hover:bg-orange-600 text-white px-2.5 py-1.5 rounded-lg font-semibold transition flex items-center gap-1 whitespace-nowrap">
                     <Undo2 size={13} /> Retour
                   </button>
-                  <button onClick={() => setPayFacture(f)}
+                  {!estRetour && <button onClick={() => setPayFacture(f)}
                     className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg font-semibold transition flex items-center gap-1 whitespace-nowrap">
                     <Plus size={13} /> Versement
-                  </button>
+                  </button>}
                   <button onClick={() => deleteFacture(f.id)} className="hidden sm:flex p-1.5 rounded-lg text-red-400 hover:bg-red-50" title="Supprimer la facture">
                     <Trash2 size={14} />
                   </button>
@@ -792,7 +851,7 @@ export default function FournisseurPage() {
               {/* Lignes de la facture — visibles seulement quand la facture est ouverte à l'œil */}
               {expanded.has(f.id) && (
               <div className="sm:hidden divide-y divide-gray-100">
-                {(f.items || []).length === 0 && (
+                {(f.items || []).length === 0 && !estRetour && (
                   <p className="px-4 py-6 text-center text-gray-400 text-xs">Facture vide — ajoutez un article.</p>
                 )}
                 {(f.items || []).map(it => (
@@ -837,7 +896,7 @@ export default function FournisseurPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(f.items || []).length === 0 && (
+                    {(f.items || []).length === 0 && !estRetour && (
                       <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-400 text-xs">Facture vide — ajoutez un article.</td></tr>
                     )}
                     {(f.items || []).map((it, idx) => {
@@ -1007,6 +1066,9 @@ export default function FournisseurPage() {
         />
       )}
 
+      {bonRetourOuvert && (
+        <RetourModal facture={null} onClose={() => setBonRetourOuvert(false)} onSave={creerBonRetour} />
+      )}
       {retourFacture && (
         <RetourModal
           facture={retourFacture}
