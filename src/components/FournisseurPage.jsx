@@ -8,7 +8,7 @@ import CameraPhoto from './fournisseur/CameraPhoto';
 import AjoutRecu from './fournisseur/AjoutRecu';
 import RecusVersement from './fournisseur/RecusVersement';
 import HistoriqueVersements from './fournisseur/HistoriqueVersements';
-import { envoyerPhotoBon, supprimerPhotoBon } from '../lib/photosFournisseur';
+import { envoyerPhotoBon, supprimerPhotoBon, versIso, versFr } from '../lib/photosFournisseur';
 
 const STORAGE_KEY = 'victoury_fournisseur_factures';
 const LEGACY_KEY = 'victoury_fournisseur'; // ancienne liste plate d'articles
@@ -361,7 +361,10 @@ const MODELES_FOURNISSEUR = [
   { modele: 'Ensemble Hijab Sport', prix: 125 },
 ];
 
-function ItemModal({ item, onClose, onSave }) {
+function ItemModal({ item, datePriseInitiale, onClose, onSave }) {
+  // Date à laquelle la marchandise a été prise (la date du bon), pas le jour
+  // où on la saisit dans l'appli.
+  const [datePrise, setDatePrise] = useState(() => versIso(datePriseInitiale || todayFr()));
   /* Plus de détail par taille : seulement la quantité totale prise chez le
      fournisseur. Elle est enregistrée comme une seule ligne « Total » de
      `sizes`, que le reste de la page sait déjà additionner (itemQty). */
@@ -383,7 +386,7 @@ function ItemModal({ item, onClose, onSave }) {
       couleur: form.couleur.trim(),
       prix: parseFloat(form.prix) || 0,
       sizes: [{ taille: 'Total', qte: qty }],
-    });
+    }, item ? null : (versFr(datePrise) || todayFr()));
   }
 
   const puce = (actif) => `flex-1 rounded-xl border-2 px-3 py-3 text-left transition-colors ${actif ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:border-blue-300'}`;
@@ -436,6 +439,14 @@ function ItemModal({ item, onClose, onSave }) {
               <input type="number" inputMode="decimal" value={form.prix} onChange={e => u('prix', e.target.value)} className={`${inputCls} text-lg`} placeholder="0" />
             </div>
           </div>
+
+          {!item && (
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 mb-1">📦 Date de prise (date du bon)</label>
+              <input type="date" value={datePrise} max={new Date().toISOString().slice(0, 10)}
+                onChange={e => setDatePrise(e.target.value)} className={inputCls} />
+            </div>
+          )}
 
           <div className="bg-gray-50 rounded-lg px-3 py-2 flex items-center justify-between">
             <span className="text-xs text-gray-500 font-semibold">{qty} pièce{qty > 1 ? 's' : ''} × {parseFloat(form.prix) || 0} DH</span>
@@ -529,7 +540,7 @@ export default function FournisseurPage() {
     setModalOpen(true);
   }
 
-  function saveItem(item) {
+  function saveItem(item, datePrise) {
     let next;
     if (modalItem) {
       // édition d'un article existant
@@ -538,12 +549,12 @@ export default function FournisseurPage() {
     } else {
       const targetId = targetFactureId || openFacture?.id;
       if (targetId) {
-        next = factures.map(f => f.id === targetId ? { ...f, items: [...(f.items || []), item] } : f);
+        next = factures.map(f => f.id === targetId ? { ...f, items: [...(f.items || []), item], ...(datePrise ? { datePrise } : {}) } : f);
         toast.success('Article ajouté à la facture');
       } else {
         const facture = {
           id: `FA${Date.now()}`, ref: nextRef(factures),
-          date: new Date().toLocaleDateString('fr-FR'), status: 'ouverte', items: [item],
+          date: datePrise || todayFr(), ...(datePrise ? { datePrise } : {}), status: 'ouverte', items: [item],
         };
         next = [facture, ...factures];
         toast.success(`Nouvelle facture ${facture.ref} créée`);
@@ -618,7 +629,7 @@ export default function FournisseurPage() {
   function creerBonRetour(retour) {
     const bon = {
       id: `FA${Date.now()}`, ref: nextRef(factures), type: 'retour',
-      date: new Date().toLocaleDateString('fr-FR'), status: 'cloturee', items: [], retours: [retour],
+      date: retour.date || todayFr(), status: 'cloturee', items: [], retours: [retour],
     };
     persist([bon, ...factures]);
     setBonRetourOuvert(false);
@@ -1080,6 +1091,7 @@ export default function FournisseurPage() {
       {modalOpen && (
         <ItemModal
           item={modalItem}
+          datePriseInitiale={(factures.find(f => f.id === (targetFactureId || openFacture?.id)) || {}).datePrise}
           onClose={() => { setModalOpen(false); setModalItem(null); setTargetFactureId(null); }}
           onSave={saveItem}
         />
