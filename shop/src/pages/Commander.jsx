@@ -98,7 +98,7 @@ export default function Commander({ lignes, reglages, onQuantite, onRetirer, onV
     trackTikTok('InitiateCheckout', {
       contents: lignes.map(l => ({ content_id: l.slug, content_type: 'product', content_name: l.name, price: l.price, quantity: l.qty })),
       value: t.total, currency: 'MAD',
-    });
+    }, eventID);
     trackGA4('begin_checkout', {
       currency: 'MAD', value: t.total,
       items: lignes.map(l => ({ item_id: l.slug, item_name: l.name, price: l.price, quantity: l.qty })),
@@ -309,7 +309,7 @@ export default function Commander({ lignes, reglages, onQuantite, onRetirer, onV
     trackTikTok('CompletePayment', {
       contents: lignes.map(l => ({ content_id: l.slug, content_type: 'product', content_name: l.name, price: l.price, quantity: l.qty })),
       value: t.total, currency: 'MAD',
-    });
+    }, eventID);
     trackGA4('purchase', {
       transaction_id: r.id, currency: 'MAD', value: t.total,
       items: lignes.map(l => ({ item_id: l.slug, item_name: l.name, price: l.price, quantity: l.qty })),
@@ -352,11 +352,12 @@ export default function Commander({ lignes, reglages, onQuantite, onRetirer, onV
       const emailTt = String(form.email || '').trim().toLowerCase();
       Promise.all([
         sha256(telephonePourMeta(form.telephone)),
-        sha256(String(r.id)),
         emailTt.includes('@') ? sha256(emailTt) : null,
-      ]).then(([phone, external_id, email]) => envoyerTikTokCAPI(reglages.tiktok.pixelId, [{
+      ]).then(([phone, email]) => envoyerTikTokCAPI(reglages.tiktok.pixelId, [{
         event: 'CompletePayment', event_time: Math.floor(Date.now() / 1000), event_id: eventID,
-        user: { phone, external_id, ...(email ? { email } : {}), ...cookieTtpPourTikTok() },
+        // external_id = le visiteur (ajouté par envoyerTikTokCAPI), le même
+        // que sur ViewContent/AddToCart : TikTok relie l'achat au parcours.
+        user: { phone, ...(email ? { email } : {}), ...cookieTtpPourTikTok() },
         page: { url: window.location.href },
         properties: {
           contents: lignes.map(l => ({ content_id: l.slug, content_type: 'product', content_name: l.name, price: l.price, quantity: l.qty })),

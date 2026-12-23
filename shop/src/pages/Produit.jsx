@@ -107,16 +107,17 @@ export default function Produit({ onAjouter, theme, remises, tiktok, onAchatRapi
             content_name: p.name, content_ids: [p.slug], content_type: 'product',
             value: p.price, currency: 'MAD',
           });
+          const idVue = idEvenement('viewcontent');
           trackTikTok('ViewContent', {
             contents: [{ content_id: p.slug, content_type: 'product', content_name: p.name, price: p.price, quantity: 1 }],
             value: p.price, currency: 'MAD',
-          });
+          }, idVue);
           // Doublon serveur — même raison qu'AddToCart (voir App.jsx) : le
           // Gestionnaire de publicités TikTok signalait "View content :
           // aucune activité récente" faute d'un relais fiable ici.
           if (tiktok?.enabled && tiktok?.pixelId) {
             envoyerTikTokCAPI(tiktok.pixelId, [{
-              event: 'ViewContent', event_time: Math.floor(Date.now() / 1000), event_id: idEvenement('viewcontent'),
+              event: 'ViewContent', event_time: Math.floor(Date.now() / 1000), event_id: idVue,
               user: cookieTtpPourTikTok(),
               page: { url: window.location.href },
               properties: {

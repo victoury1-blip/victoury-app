@@ -358,10 +358,11 @@ function Vitrine() {
       content_name: ligne.name, content_ids: [ligne.slug], content_type: 'product',
       value: ligne.price, currency: 'MAD',
     });
+    const idAjout = idEvenement('addtocart');
     trackTikTok('AddToCart', {
       contents: [{ content_id: ligne.slug, content_type: 'product', content_name: ligne.name, price: ligne.price, quantity: 1 }],
       value: ligne.price, currency: 'MAD',
-    });
+    }, idAjout);
     // Doublon serveur, même principe qu'InitiateCheckout/CompletePayment
     // (voir Commander.jsx) : sans lui, un ad-blocker ou un pixel navigateur
     // pas encore chargé au moment du clic laissait cet évènement invisible
@@ -369,7 +370,7 @@ function Vitrine() {
     // signalait comme "Add to cart : aucune activité récente".
     if (reglages?.tiktok?.enabled && reglages?.tiktok?.pixelId) {
       envoyerTikTokCAPI(reglages.tiktok.pixelId, [{
-        event: 'AddToCart', event_time: Math.floor(Date.now() / 1000), event_id: idEvenement('addtocart'),
+        event: 'AddToCart', event_time: Math.floor(Date.now() / 1000), event_id: idAjout,
         user: cookieTtpPourTikTok(),
         page: { url: window.location.href },
         properties: {

@@ -44,7 +44,33 @@ export function idEvenement(prefixe) {
 export function cookieTtpPourTikTok() {
   if (typeof document === 'undefined') return {};
   const m = document.cookie.match(/(?:^|; )_ttp=([^;]*)/);
-  return m ? { ttp: decodeURIComponent(m[1]) } : {};
+  const ttclid = ttclidTikTok();
+  return { ...(m ? { ttp: decodeURIComponent(m[1]) } : {}), ...(ttclid ? { ttclid } : {}) };
+}
+
+/* `ttclid` : l'identifiant du clic sur la pub TikTok, ajouté à l'URL
+ * d'arrivée. C'est LE signal qui relie un évènement à la pub cliquée — il
+ * n'était jamais transmis, d'où la note EMQ 31 sur ViewContent/AddToCart/
+ * InitiateCheckout. Gardé 7 jours (la cliente peut commander plus tard). */
+const CLE_TTCLID = 'victoury_ttclid';
+export function ttclidTikTok() {
+  if (typeof window === 'undefined') return '';
+  try {
+    const p = new URLSearchParams(window.location.search).get('ttclid');
+    if (p) { localStorage.setItem(CLE_TTCLID, JSON.stringify({ v: p, t: Date.now() })); return p; }
+    const s = JSON.parse(localStorage.getItem(CLE_TTCLID) || 'null');
+    if (s?.v && Date.now() - s.t < 7 * 864e5) return s.v;
+  } catch { /* stockage indisponible */ }
+  return '';
+}
+
+/** external_id haché : le même identifiant de visiteur pour tout le parcours
+ *  (fiche produit → panier → commande), pour que TikTok relie les étapes. */
+async function externalIdTikTok() {
+  try {
+    const id = localStorage.getItem('victoury_visiteur');
+    return id ? await sha256(id) : '';
+  } catch { return ''; }
 }
 
 export function cookiesFbPourMeta() {
@@ -203,13 +229,31 @@ export function chargerTikTokPixel(pixelId) {
     ttq.load(pixelId, { autoConfig: false });
     ttq.page();
   }(window, document, 'ttq');
+  // Identifiant du visiteur (haché) pour relier toutes les étapes, puis les
+  // évènements émis avant le chargement.
+  externalIdTikTok().then(external_id => {
+    if (external_id) try { window.ttq.identify({ external_id }); } catch { /* ignore */ }
+  }).finally(() => {
+    while (fileTikTok.length) {
+      const args = fileTikTok.shift();
+      try { window.ttq.track(...args.filter(a => a !== undefined)); } catch { /* ignore */ }
+    }
+  });
   /* eslint-enable */
 }
 
-/** Émet un évènement navigateur TikTok, sans effet si le pixel n'est pas chargé. */
-export function trackTikTok(nom, donnees) {
-  if (typeof window === 'undefined' || !window.ttq) return;
-  window.ttq.track(nom, donnees || {});
+/** Émet un évènement navigateur TikTok. Le pixel est chargé après la page
+ *  (performance) : un évènement émis avant (ViewContent dès l'arrivée sur la
+ *  fiche) était PERDU — TikTok ne recevait alors que le relais serveur. Il
+ *  est désormais mis en attente et envoyé dès que le pixel est prêt.
+ *  `eventId` : le même que le relais serveur, pour que TikTok ne compte
+ *  l'évènement qu'une fois (déduplication). */
+const fileTikTok = [];
+export function trackTikTok(nom, donnees, eventId) {
+  if (typeof window === 'undefined') return;
+  const args = [nom, donnees || {}, eventId ? { event_id: eventId } : undefined];
+  if (!window.ttq) { fileTikTok.push(args); return; }
+  window.ttq.track(...args.filter(a => a !== undefined));
 }
 
 /* Relais serveur (Events API) — même principe que envoyerCAPI pour Meta : le
@@ -218,6 +262,11 @@ export function trackTikTok(nom, donnees) {
  * selon la page (constaté sur /commander) sans que ça n'affecte ce relais. */
 export async function envoyerTikTokCAPI(pixelId, evenements, testCode) {
   try {
+    // Signaux communs ajoutés à chaque évènement : ttclid, cookie _ttp et
+    // external_id du visiteur (ceux fournis par l'appelant restent prioritaires).
+    const external_id = await externalIdTikTok();
+    const base = { ...cookieTtpPourTikTok(), ...(external_id ? { external_id } : {}) };
+    evenements = evenements.map(e => ({ ...e, user: { ...base, ...(e.user || {}) } }));
     await fetch('/api/tiktok-capi', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
