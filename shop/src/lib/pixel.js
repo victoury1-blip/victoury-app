@@ -161,40 +161,37 @@ export function chargerPixel(pixelId) {
   /* eslint-enable */
   // Cliente déjà venue commander : reconnue dès la première page (PageView,
   // Vue du contenu, Ajout au panier…), pas seulement à l'achat.
+  // UN SEUL fbq('init') : le second init (pour ajouter external_id) faisait
+  // afficher « Duplicate Pixel ID » par Meta. On calcule d'abord external_id,
+  // puis on initialise une fois avec toute la correspondance avancée ; les
+  // évènements émis entre-temps attendent dans fileMeta.
   const connu = clientConnuPourPixel();
-  window.fbq('init', pixelId, connu || undefined);
-  window.fbq('track', 'PageView');
-  if (connu) {
-    idClientMeta(connu.ph).then(external_id => window.fbq('init', pixelId, { ...connu, external_id })).catch(() => {});
-  }
+  const initialiser = (donnees) => {
+    window.fbq('init', pixelId, donnees || undefined);
+    window.fbq('track', 'PageView');
+    metaPret = true;
+    while (fileMeta.length) window.fbq(...fileMeta.shift());
+  };
+  if (connu) idClientMeta(connu.ph).then(external_id => initialiser({ ...connu, external_id }), () => initialiser(connu));
+  else initialiser(null);
 }
 
-/** Émet un évènement côté navigateur, sans effet si le pixel n'est pas chargé. */
+let metaPret = false;
+const fileMeta = [];
+/** Émet un évènement côté navigateur (mis en attente jusqu'à l'init). */
 export function trackPixel(nom, donnees, eventID) {
   if (typeof window === 'undefined' || !window.fbq) return;
-  window.fbq('track', nom, donnees || {}, eventID ? { eventID } : undefined);
+  const args = ['track', nom, donnees || {}, ...(eventID ? [{ eventID }] : [])];
+  if (!metaPret) { fileMeta.push(args); return; }
+  window.fbq(...args);
 }
 
-/* Correspondance avancée (Advanced Matching) : réinitialiser le pixel avec
- * l'e-mail/téléphone du client, DÈS QU'ON LES CONNAÎT (à la validation, pas
- * au chargement de la page où ils sont encore vides), fait que TOUS les
- * évènements suivants du pixel navigateur (pas seulement celui de l'API de
- * Conversions côté serveur) portent ces identifiants. Le pixel le hache
- * lui-même côté navigateur — on lui passe la valeur en clair, jamais
- * autrement. Sans effet si le pixel n'est pas chargé. */
-export async function correspondanceAvancee(pixelId, { email, telephone } = {}) {
-  if (typeof window === 'undefined' || !window.fbq || !pixelId) return;
-  const donnees = { country: 'ma' };
-  if (email) donnees.em = email.trim().toLowerCase();
-  if (telephone) {
-    donnees.ph = telephonePourMeta(telephone);
-    // Même identifiant client que l'API de Conversions : sans lui, les achats
-    // vus par le pixel (et le relais de Meta) n'avaient pas d'ID externe.
-    try { donnees.external_id = await idClientMeta(telephone); } catch { /* crypto indisponible */ }
-  }
-  if (!donnees.em && !donnees.ph) return;
-  window.fbq('init', pixelId, donnees);
-}
+/* Correspondance avancée à la commande : plus de second fbq('init') (Meta
+ * signalait « Duplicate Pixel ID »). Le téléphone / e-mail / external_id de
+ * l'achat partent avec le relais serveur (API de Conversions, même eventID,
+ * dédupliqué), et la cliente est reconnue par le pixel dès sa visite
+ * suivante (init unique, voir chargerPixel). Gardée pour compatibilité. */
+export async function correspondanceAvancee() { /* volontairement vide */ }
 
 /* Relais serveur (API de Conversions) — le jeton reste côté serveur, dans une
  * variable d'environnement Vercel (voir api/meta-capi.js). L'identifiant du
@@ -220,7 +217,7 @@ export function chargerTikTokPixel(pixelId) {
   ttqCharge = true;
   /* eslint-disable */
   !function (w, d, t) {
-    w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<e.methods.length;n++)ttq.setAndDefer(e,e.methods[n]);return e},ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=i+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
+    w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=i+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
     // autoConfig:false — sans ça, TikTok scanne la page tout seul pour
     // deviner les données produit (Automatic Advanced Matching) et plante
     // (TypeError sur une page qu'il ne sait pas lire, comme /commander).
