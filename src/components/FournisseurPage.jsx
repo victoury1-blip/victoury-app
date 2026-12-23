@@ -7,6 +7,7 @@ import BonFournisseurModal from './fournisseur/BonFournisseurModal';
 import CameraPhoto from './fournisseur/CameraPhoto';
 import AjoutRecu from './fournisseur/AjoutRecu';
 import RecusVersement from './fournisseur/RecusVersement';
+import HistoriqueVersements from './fournisseur/HistoriqueVersements';
 import { envoyerPhotoBon, supprimerPhotoBon } from '../lib/photosFournisseur';
 
 const STORAGE_KEY = 'victoury_fournisseur_factures';
@@ -667,6 +668,9 @@ export default function FournisseurPage() {
         <SummaryCard label="Retours" value={`${totals.retQte} pcs`} color={totals.retQte > 0 ? 'text-orange-600' : 'text-gray-400'}
           hint={totals.retMontant > 0 ? `−${totals.retMontant.toLocaleString('fr-FR')} DH déduits` : 'Pièces défectueuses rendues'} />
       </div>
+
+      <HistoriqueVersements factures={factures} methods={PAY_METHODS} methodOf={methodOf}
+        onAjouterRecu={ajouterRecusVersement} onSupprimerRecu={supprimerRecuVersement} />
 
       <div className="relative mb-4 max-w-xs">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
