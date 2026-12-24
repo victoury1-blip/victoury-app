@@ -5,6 +5,7 @@ import useDebounce from '../hooks/useDebounce';
 import useSearchShortcut from '../hooks/useSearchShortcut';
 import Pagination, { paginate } from './Pagination';
 import NoteCommande from './orders/NoteCommande';
+import { estRelance } from './orders/BadgeRelance';
 import {
   Search,
   Filter,
@@ -65,7 +66,7 @@ import { retirerDuStockBoutique } from '../lib/stockBoutique';
 
 
 /* `status` conserve le nom historique attendu par le reste du fichier. */
-const tabs = ORDER_TABS.map(t => ({ id: t.id, label: t.label, status: t.statuses, reserve: !!t.reserve, pipeline: !!t.pipeline, parLibelle: t.parLibelle || null }));
+const tabs = ORDER_TABS.map(t => ({ id: t.id, label: t.label, status: t.statuses, reserve: !!t.reserve, pipeline: !!t.pipeline, parLibelle: t.parLibelle || null, relance: !!t.relance, sansRelance: !!t.sansRelance }));
 
 // Seul « confirmé » — la PORTE D'ENTRÉE du circuit colis — peut déclencher
 // l'attribution d'un code de suivi. Les statuts suivants (att_ramassage,
@@ -568,6 +569,8 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
   const ongletReserve = !!tabs.find((t) => t.id === activeTab)?.reserve;
   const ongletPipeline = !!tabs.find((t) => t.id === activeTab)?.pipeline;
   const ongletParLibelle = tabs.find((t) => t.id === activeTab)?.parLibelle || null;
+  const ongletRelance = !!tabs.find((t) => t.id === activeTab)?.relance;
+  const ongletSansRelance = !!tabs.find((t) => t.id === activeTab)?.sansRelance;
 
 
   const isCasa = (city) => {
@@ -614,6 +617,8 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
       } else {
         if (!currentStatuses.includes(o.status)) return false;
         if (reservationEnAttente(o)) return false;
+        if (ongletRelance && !estRelance(o)) return false;
+        if (ongletSansRelance && estRelance(o)) return false;
       }
       /* Search */
       const q = debouncedSearch.toLowerCase();
@@ -644,7 +649,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
     // Tri : dernière commande MISE À JOUR en tête (date de màj, sinon date d'ajout).
     const ts = (o) => { const d = parseFrDate(o.dateUpdated) || parseFrDate(o.dateAdded); return d ? d.getTime() : 0; };
     return _list.sort((a, b) => ts(b) - ts(a));
-  }, [orders, currentStatuses, ongletReserve, ongletPipeline, ongletParLibelle, statuses, debouncedSearch, appliedFilter, modifiedIds]);
+  }, [orders, currentStatuses, ongletReserve, ongletPipeline, ongletParLibelle, ongletRelance, ongletSansRelance, statuses, debouncedSearch, appliedFilter, modifiedIds]);
 
   /* ── Relance : reportées dont la date de rappel est atteinte ── */
   const isDueForRelance = (o) => {
@@ -1148,7 +1153,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                       onClick={() => setStatusDropdown({ order })}
                       className="cursor-pointer hover:opacity-80 transition-opacity"
                     >
-                      <StatusBadge status={order.status} reportDate={order.reportDate} />
+                      <StatusBadge status={order.status} reportDate={order.reportDate} relance={estRelance(order)} />
                     </button>
                     {order.whatsapp && (
                       <span className="flex items-center gap-1 text-xs text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
@@ -1299,7 +1304,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                   <span className="font-mono text-orange-600 font-bold text-xs bg-orange-50 px-2 py-0.5 rounded-full">{order.trackingNumber || order.id}</span>
                 </div>
                 <button onClick={() => setStatusDropdown({ order })} className="cursor-pointer hover:opacity-80 transition-opacity">
-                  <StatusBadge status={order.status} reportDate={order.reportDate} />
+                  <StatusBadge status={order.status} reportDate={order.reportDate} relance={estRelance(order)} />
                 </button>
               </div>
               {/* Middle: client info */}

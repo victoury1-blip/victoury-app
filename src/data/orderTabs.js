@@ -11,7 +11,10 @@
 import { A_CONFIRMER_STATUSES, EN_SUIVI_STATUSES, ANNULE_STATUSES } from './colisPipeline';
 
 export const ORDER_TABS = [
-  { id: 'a_confirmer', label: 'À Confirmer', statuses: A_CONFIRMER_STATUSES },
+  { id: 'a_confirmer', label: 'À Confirmer', statuses: A_CONFIRMER_STATUSES, sansRelance: true },
+  /* Commandes passées après une relance de panier abandonné (lien envoyé
+     depuis la boutique) : à part, pour les traiter en priorité. */
+  { id: 'relance', label: 'Relance', statuses: A_CONFIRMER_STATUSES, relance: true },
   /* Onglet « Réservé » retiré à la demande : les réservations du site se
      gèrent uniquement dans /store/reservations (boutique). */
   { id: 'en_suivi', label: 'En Suivi', statuses: EN_SUIVI_STATUSES, noBadge: true }, // compteur masqué à la demande (trop gros pour aider)

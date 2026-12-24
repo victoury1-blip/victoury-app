@@ -8,9 +8,10 @@ export function isLight(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 155;
 }
 
-export default function StatusBadge({ status, reportDate }) {
+export default function StatusBadge({ status, reportDate, relance }) {
   const { getLive } = useStatuses();
-  const live = getLive(status);
+  // Relance de panier abandonné encore « Nouveau » : affichée « Relance ».
+  const live = relance ? { label: 'Relance', color: '#DB2777' } : getLive(status);
   const color = live.color || '#6B7280';
   const light = isLight(color);
   return (

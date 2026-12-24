@@ -27,3 +27,12 @@ describe('ignorer une refacturation', () => {
     expect(aRefacturer({ id: 'VZ1', status: 'livre' }, e)).toBe(false);
   });
 });
+
+import { estRelance } from '../components/orders/BadgeRelance';
+describe('onglet Relance', () => {
+  it('nouvelle commande issue d’une relance de panier', () => {
+    expect(estRelance({ status: 'nouveau', note: 'Commande du site — relance panier abandonné' })).toBe(true);
+    expect(estRelance({ status: 'confirme', note: 'Commande du site — relance panier abandonné' })).toBe(false);
+    expect(estRelance({ status: 'nouveau', note: 'Commande du site' })).toBe(false);
+  });
+});
