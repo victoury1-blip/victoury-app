@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { findCityRow, feeFromRow } from '../lib/cityMatch';
 import { Plus, Printer, X, Eye, ArrowLeft, Trash2, RefreshCw, Folder, FolderOpen, ChevronDown, ChevronRight } from 'lucide-react';
-import { loadFactures, saveFactures, loadFacturesRemote, supprimerFacture, fusionnerFactures, lireSupprimees, nextRef, ELIGIBLE_STATUSES, statusLabel, dedupeFactures, facturesParCommande, aRefacturer, fraisDejaFactures } from '../data/factures';
+import { loadFactures, saveFactures, loadFacturesRemote, supprimerFacture, fusionnerFactures, lireSupprimees, nextRef, ELIGIBLE_STATUSES, statusLabel, dedupeFactures, facturesParCommande, aRefacturer } from '../data/factures';
 import { supabase } from '../lib/supabase';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import { fmtDate } from '../lib/dateUtils';
@@ -96,6 +96,9 @@ function FactureDetail({ facture, onBack, onUpdate, onDelete, orders = [] }) {
          rien : le recalcul relisait la copie périmée. La commande fait foi
          quand elle existe encore, et la copie est remise à jour avec elle. */
       const updatedColis = facture.colis.map(c => {
+        // Refacturée ailleurs : figée (statut d'origine, 0 DH) — sinon le
+        // recalcul la repasserait « Livré » et compterait son argent deux fois.
+        if (c.refactureDans) return c;
         const order = orders?.find(o => o.id === c.orderId);
         const city = order?.recipient?.city || c.city;
         const status = order?.status || c.status;
@@ -263,6 +266,7 @@ function FactureDetail({ facture, onBack, onUpdate, onDelete, orders = [] }) {
                   <p className="text-xs text-gray-500 truncate">{[c.city, c.phone].filter(Boolean).join(' · ') || '—'}</p>
                 </div>
                 <span className={`shrink-0 text-[11px] px-2 py-0.5 rounded-full font-semibold ring-1 ${badgeColis(c.status)}`}>{statusLabel(c.status)}</span>
+                {c.refactureDans && <span className="shrink-0 text-[10px] font-semibold text-amber-700">↻ refacturée dans {c.refactureDans}</span>}
               </div>
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
                 <div>
@@ -303,7 +307,8 @@ function FactureDetail({ facture, onBack, onUpdate, onDelete, orders = [] }) {
                       {c.phone && <p className="text-xs text-gray-400">{c.phone}</p>}
                     </td>
                     <td className="px-4 py-3 text-gray-600">{c.city || '—'}</td>
-                    <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-semibold ring-1 whitespace-nowrap ${badgeColis(c.status)}`}>{statusLabel(c.status)}</span></td>
+                    <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-semibold ring-1 whitespace-nowrap ${badgeColis(c.status)}`}>{statusLabel(c.status)}</span>
+                      {c.refactureDans && <div className="text-[10px] font-semibold text-amber-700 mt-1">↻ refacturée dans {c.refactureDans}</div>}</td>
                     <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">{fmt(c.prix)} DH</td>
                     <td className="px-4 py-3 text-right">{champFrais(c, i, false)}</td>
                     <td className="px-4 py-3 text-xs text-gray-400 whitespace-nowrap">{c.date || '—'}</td>
@@ -551,11 +556,9 @@ function NewFactureModal({ orders, onClose, onCreated }) {
 
   function getFraisForOrder(o) {
     const auto = getLivreurFrais(o.recipient?.delivery || livreur, o.recipient?.city, o.status, fraisCache, livreursList, o.echange);
-    const base = auto !== null ? auto : fraisDefault;
-    // Refacturée : le frais « annulé » est déjà dans l'ancienne facture, on ne
-    // compte que la différence avec le frais « livré ».
-    const deja = parCommande.has(o.id) ? fraisDejaFactures(parCommande.get(o.id)) : 0;
-    return Math.max(0, base - deja);
+    // Refacturée : frais « livré » complet ici ; l'ancienne facture repasse à
+    // 0 DH pour cette commande à la création (voir create).
+    return auto !== null ? auto : fraisDefault;
   }
 
   function toggleAll() {
@@ -649,7 +652,20 @@ function NewFactureModal({ orders, onClose, onCreated }) {
       locked: false,
       majLe: Date.now(),
     };
-    const list = [...loadFactures(), facture];
+    /* Commandes refacturées (facturées « Annulé » puis livrées) : dans
+       l'ancienne facture leur frais passe à 0 DH — le livreur n'est payé
+       qu'une fois, au tarif « livré », dans cette nouvelle facture. */
+    const refacturees = new Set(selOrders.filter(o => parCommande.has(o.id)).map(o => o.id));
+    const anciennes = loadFactures().map(f => {
+      if (!(f.colis || []).some(c => refacturees.has(c.orderId))) return f;
+      const colis = f.colis.map(c => refacturees.has(c.orderId)
+        ? { ...c, fraisLivraison: 0, refactureDans: ref }
+        : c);
+      const totalFraisF = colis.reduce((t, c) => t + (c.fraisLivraison || 0), 0);
+      const totalLivreF = colis.filter(c => c.status === 'livre').reduce((t, c) => t + (c.prix || 0), 0);
+      return { ...f, colis, totalFrais: totalFraisF, totalNet: totalLivreF - totalFraisF, majLe: Date.now() };
+    });
+    const list = [...anciennes, facture];
     saveFactures(list);
     onCreated(list);
     onClose();
