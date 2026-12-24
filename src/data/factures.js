@@ -156,9 +156,38 @@ export function facturesParCommande(factures) {
   return m;
 }
 
+/* Commandes à NE PAS refacturer (choix de l'admin : déjà réglée autrement,
+ * statut « Livré » erroné…). Gardé sur l'appareil et dans le cloud. */
+const CLE_IGNORES = 'victoury_refacture_ignores';
+let ignores = null;
+function setIgnores() {
+  if (!ignores) {
+    try { ignores = new Set(JSON.parse(localStorage.getItem(CLE_IGNORES) || '[]')); } catch { ignores = new Set(); }
+  }
+  return ignores;
+}
+export function estIgnoreeRefacture(id) { return setIgnores().has(id); }
+export function ignorerRefacture(id) {
+  const s = setIgnores(); s.add(id);
+  const liste = [...s];
+  try { localStorage.setItem(CLE_IGNORES, JSON.stringify(liste)); } catch { /* quota */ }
+  Promise.resolve(cloudGet(CLE_IGNORES)).then(c => {
+    const fusion = [...new Set([...(Array.isArray(c) ? c : []), ...liste])];
+    cloudSet(CLE_IGNORES, fusion);
+  }).catch(() => cloudSet(CLE_IGNORES, liste));
+}
+/** Récupère les choix faits sur les autres appareils. */
+export async function chargerIgnoresRefacture() {
+  try {
+    const c = await cloudGet(CLE_IGNORES);
+    if (Array.isArray(c)) { const s = setIgnores(); c.forEach(x => s.add(x)); localStorage.setItem(CLE_IGNORES, JSON.stringify([...s])); }
+  } catch { /* hors ligne */ }
+}
+
 /** Livrée aujourd'hui mais jamais facturée comme livrée (seulement annulé/refusé…). */
 export function aRefacturer(order, entrees) {
   if (!order || !STATUTS_ENCAISSES.has(order.status) || !entrees?.length) return false;
+  if (estIgnoreeRefacture(order.id)) return false;
   return !entrees.some(e => STATUTS_ENCAISSES.has(e.status));
 }
 

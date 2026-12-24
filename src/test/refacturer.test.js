@@ -17,3 +17,13 @@ describe('commande facturée annulée puis livrée', () => {
   });
   it('frais déjà facturés', () => { expect(fraisDejaFactures(m.get('VI01628'))).toBe(10); });
 });
+
+import { ignorerRefacture } from '../data/factures';
+describe('ignorer une refacturation', () => {
+  it('une commande ignorée n’est plus à refacturer', () => {
+    const e = [{ ref: 'FAC-1', status: 'annule' }];
+    expect(aRefacturer({ id: 'VZ1', status: 'livre' }, e)).toBe(true);
+    ignorerRefacture('VZ1');
+    expect(aRefacturer({ id: 'VZ1', status: 'livre' }, e)).toBe(false);
+  });
+});

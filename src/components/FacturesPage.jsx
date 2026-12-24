@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { findCityRow, feeFromRow } from '../lib/cityMatch';
 import { Plus, Printer, X, Eye, ArrowLeft, Trash2, RefreshCw, Folder, FolderOpen, ChevronDown, ChevronRight } from 'lucide-react';
-import { loadFactures, saveFactures, loadFacturesRemote, supprimerFacture, fusionnerFactures, lireSupprimees, nextRef, ELIGIBLE_STATUSES, statusLabel, dedupeFactures, facturesParCommande, aRefacturer } from '../data/factures';
+import { loadFactures, saveFactures, loadFacturesRemote, supprimerFacture, fusionnerFactures, lireSupprimees, nextRef, ELIGIBLE_STATUSES, statusLabel, dedupeFactures, facturesParCommande, aRefacturer, ignorerRefacture, chargerIgnoresRefacture } from '../data/factures';
 import { supabase } from '../lib/supabase';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import { fmtDate } from '../lib/dateUtils';
@@ -539,11 +539,14 @@ function NewFactureModal({ orders, onClose, onCreated }) {
     try { return facturesParCommande(loadFactures()); } catch { return new Map(); }
   }, []);
 
+  const [ignoreTick, setIgnoreTick] = useState(0);
+  useEffect(() => { chargerIgnoresRefacture().then(() => setIgnoreTick(t => t + 1)); }, []);
   const eligible = useMemo(() => orders.filter(o =>
     ELIGIBLE_STATUSES.includes(o.status) && (o.validated || o.trackingNumber)
     && (!parCommande.has(o.id) || aRefacturer(o, parCommande.get(o.id)))
     && (livreur ? normName(o.recipient?.delivery) === normName(livreur) : true)
-  ), [orders, livreur, parCommande]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [orders, livreur, parCommande, ignoreTick]);
 
   const livreurs = useMemo(() => {
     const seen = new Map();
@@ -761,6 +764,13 @@ function NewFactureModal({ orders, onClose, onCreated }) {
                           {parCommande.has(o.id) && (
                             <div className="text-[11px] font-semibold text-amber-700 mt-1">
                               ↻ À refacturer : déjà dans {parCommande.get(o.id).map(e => `${e.ref} (${statusLabel(e.status)})`).join(', ')}
+                              <button type="button" onClick={(e) => {
+                                e.preventDefault(); e.stopPropagation();
+                                if (!confirm(`Ne pas refacturer ${o.id} ? Elle disparaîtra de cette liste.`)) return;
+                                ignorerRefacture(o.id);
+                                setSelected(prev => { const n = { ...prev }; delete n[o.id]; return n; });
+                                setIgnoreTick(t => t + 1);
+                              }} className="ml-2 text-gray-600 underline">Ignorer</button>
                             </div>
                           )}
                         </div>

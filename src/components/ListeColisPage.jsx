@@ -22,7 +22,7 @@ import ScanModal from './colis/ScanModal';
 import { estRecu, estEchange } from '../lib/colisRetours';
 import { couleurProduit } from '../lib/couleurProduit';
 import NoteCommande from './orders/NoteCommande';
-import { facturesParCommande, aRefacturer } from '../data/factures';
+import { facturesParCommande, aRefacturer, ignorerRefacture, chargerIgnoresRefacture } from '../data/factures';
 
 const STATUS_LABELS_COURTS = { annule: 'Annulé', refuse: 'Refusé', livre: 'Livré', change: 'Changé', retour_recu: 'Retour', pret_retour: 'Retour' };
 import { chargerEtapeOzon, lireEtapesCache, ecrireEtapeCache } from '../lib/ozonEtape';
@@ -795,6 +795,7 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
     catch { return new Map(); }
   };
   const [facturesColis, setFacturesColis] = useState(lireFacturesColis);
+  useEffect(() => { chargerIgnoresRefacture().then(() => setFacturesColis(lireFacturesColis())); }, []);
   useEffect(() => {
     const onStorage = (e) => { if (e.key === 'victoury_factures') setFacturesColis(lireFacturesColis()); };
     window.addEventListener('storage', onStorage);
@@ -1486,6 +1487,11 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                       <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 rounded-md px-1.5 py-0.5 leading-snug max-w-[150px]"
                         title="Facturée quand elle n'était pas livrée : son argent n'est pas encore compté. Ajoutez-la à une nouvelle facture.">
                         ↻ Facturée comme {facturesColis.get(o.id).map(e => STATUS_LABELS_COURTS[e.status] || e.status).join('/')} — à refacturer
+                        <button type="button" onClick={(e) => {
+                          e.stopPropagation();
+                          if (!confirm(`Ne pas refacturer ${o.id} ? (déjà réglée autrement, ou statut erroné)`)) return;
+                          ignorerRefacture(o.id); setFacturesColis(new Map(facturesColis));
+                        }} className="block mt-1 text-[10px] font-semibold text-gray-600 underline">Ignorer</button>
                       </span>
                     )}
                     {o.status === 'livre' && (
