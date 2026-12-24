@@ -36,6 +36,9 @@ export async function chargerPaniersActifs() {
   return filtrerPaniersActifs(paniers, commandes);
 }
 
+/** D'où venait la cliente (Facebook, Instagram, TikTok…), gardé dans les lignes. */
+export const sourcePanier = (p) => (p?.lignes || []).find(l => l?.source)?.source || '';
+
 /** Transforme un panier abandonné en commande « nouveau » (onglet À Confirmer
     de l'application), après accord de la cliente au téléphone / WhatsApp. */
 export async function envoyerPanierAConfirmer(panier, { construireCommande }) {
@@ -43,7 +46,7 @@ export async function envoyerPanierAConfirmer(panier, { construireCommande }) {
   if (!lignes.length) return { ok: false, error: 'Panier vide' };
   const commande = construireCommande(
     { nom: panier.nom || 'Client', telephone: panier.telephone, ville: panier.ville || '', adresse: panier.adresse || '' },
-    lignes, Number(panier.total) || 0, new Date(), undefined, { source: 'Relance' },
+    lignes, Number(panier.total) || 0, new Date(), undefined, { source: sourcePanier(panier) || 'Relance' },
   );
   commande.note = 'Commande du site — relance panier abandonné';
   // Le stock baisse comme pour une commande passée sur le site. Commande et

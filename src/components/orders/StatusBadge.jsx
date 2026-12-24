@@ -8,7 +8,7 @@ export function isLight(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 155;
 }
 
-export default function StatusBadge({ status, reportDate, relance }) {
+export default function StatusBadge({ status, reportDate, relance, source }) {
   const { getLive } = useStatuses();
   // Relance de panier abandonné encore « Nouveau » : affichée « Relance ».
   const live = relance ? { label: 'Relance', color: '#DB2777' } : getLive(status);
@@ -22,6 +22,9 @@ export default function StatusBadge({ status, reportDate, relance }) {
       >
         {live.label || status}
       </span>
+      {relance && source && source !== 'Relance' && (
+        <span className="text-[10px] font-semibold text-pink-700">via {source}</span>
+      )}
       {reportDate && status === 'reporter' && (
         <span className="text-xs text-gray-500 flex items-center gap-1">
           <Clock size={10} /> {reportDate}

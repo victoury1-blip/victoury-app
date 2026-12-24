@@ -1153,7 +1153,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                       onClick={() => setStatusDropdown({ order })}
                       className="cursor-pointer hover:opacity-80 transition-opacity"
                     >
-                      <StatusBadge status={order.status} reportDate={order.reportDate} relance={estRelance(order)} />
+                      <StatusBadge status={order.status} reportDate={order.reportDate} relance={estRelance(order)} source={order.recipient?.source} />
                     </button>
                     {order.whatsapp && (
                       <span className="flex items-center gap-1 text-xs text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
@@ -1304,7 +1304,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                   <span className="font-mono text-orange-600 font-bold text-xs bg-orange-50 px-2 py-0.5 rounded-full">{order.trackingNumber || order.id}</span>
                 </div>
                 <button onClick={() => setStatusDropdown({ order })} className="cursor-pointer hover:opacity-80 transition-opacity">
-                  <StatusBadge status={order.status} reportDate={order.reportDate} relance={estRelance(order)} />
+                  <StatusBadge status={order.status} reportDate={order.reportDate} relance={estRelance(order)} source={order.recipient?.source} />
                 </button>
               </div>
               {/* Middle: client info */}

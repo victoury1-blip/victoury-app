@@ -11,6 +11,7 @@ import { verifierPromo } from '../lib/catalog';
 import { lireCodeAuto, oublierCodeAuto } from '../lib/promoAuto';
 import { dateDispo } from '../lib/precommande';
 import OffreLot from '../components/OffreLot';
+import { sourceVisite } from '../lib/source';
 import { trackPixel, trackTikTok, sha256, telephonePourMeta, envoyerCAPI, envoyerTikTokCAPI, idEvenement, cookiesFbPourMeta, cookieTtpPourTikTok, correspondanceAvancee, trackGA4 } from '../lib/pixel';
 import { useLang } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
@@ -146,7 +147,9 @@ export default function Commander({ lignes, reglages, onQuantite, onRetirer, onV
       telephone: f.telephone,
       ville: f.ville || null,
       adresse: f.adresse || null,
-      lignes: l.map(x => ({ name: x.name, size: x.size, color: x.color, qty: x.qty, price: x.price })),
+      // La source de la visite (Facebook, Instagram, TikTok…) voyage avec les
+      // lignes : la table n'a pas de colonne pour elle, et lignes est libre.
+      lignes: l.map(x => ({ name: x.name, size: x.size, color: x.color, qty: x.qty, price: x.price, source: sourceVisite(window.location.search, document.referrer, navigator.userAgent) })),
       total: totalPanier(l, {
         paliers: reglages?.paliers, remises: reglages?.remises, promo, livraison: reglages?.livraison, seuilGratuit: reglages?.seuilGratuit,
       }).total,

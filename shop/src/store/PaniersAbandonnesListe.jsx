@@ -3,7 +3,12 @@ import { FUSEAU } from '../lib/fuseau';
 import { MessageCircle, Trash2, Send } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { fmtPrix } from '../lib/pricing';
-import { chargerPaniersActifs, cleTel, envoyerPanierAConfirmer } from '../lib/paniersAbandonnes';
+import { chargerPaniersActifs, cleTel, envoyerPanierAConfirmer, sourcePanier } from '../lib/paniersAbandonnes';
+
+const COULEUR_SOURCE = {
+  Facebook: 'bg-blue-50 text-blue-700', Instagram: 'bg-pink-50 text-pink-700', TikTok: 'bg-gray-900 text-white',
+  Google: 'bg-amber-50 text-amber-700', WhatsApp: 'bg-green-50 text-green-700', Direct: 'bg-gray-100 text-gray-600',
+};
 import { construireCommande } from '../lib/commande';
 
 /* Un client qui a tapé son téléphone à la caisse (Commander.jsx, onBlur) mais
@@ -79,6 +84,11 @@ export default function PaniersAbandonnesListe() {
               <div className="basis-full sm:basis-auto flex-1 min-w-0">
                 <p className="text-sm font-medium text-gray-800">
                   {p.nom || 'Client'} · {p.telephone}
+                  {sourcePanier(p) && (
+                    <span className={`ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold align-middle ${COULEUR_SOURCE[sourcePanier(p)] || 'bg-gray-100 text-gray-600'}`}>
+                      {sourcePanier(p)}
+                    </span>
+                  )}
                   {p.envoye && (
                     <span className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-green-50 text-green-600 text-[10px] font-semibold align-middle">
                       ✓ Envoyé
