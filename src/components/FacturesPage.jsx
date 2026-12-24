@@ -1186,7 +1186,12 @@ export default function FacturesPage({ orders }) {
       </div>
 
       {newOpen && (
-        <NewFactureModal orders={orders.filter(o => !factures.some(f => f.colis.some(c => c.orderId === o.id)))} onClose={() => setNewOpen(false)} onCreated={setFactures} />
+        <NewFactureModal orders={(() => {
+          // Déjà facturées : exclues, sauf celles facturées « Annulé/Refusé »
+          // puis livrées (à refacturer) — la modale les signale elle-même.
+          const parCmd = facturesParCommande(factures);
+          return orders.filter(o => !parCmd.has(o.id) || aRefacturer(o, parCmd.get(o.id)));
+        })()} onClose={() => setNewOpen(false)} onCreated={setFactures} />
       )}
     </div>
   );
