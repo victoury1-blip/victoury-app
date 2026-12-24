@@ -437,7 +437,7 @@ function FraisPage({ livreur, onBack }) {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="hidden sm:block bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100 text-sm font-semibold text-gray-700 bg-gray-50">
           Frais de livraison par ville ({displayed.length})
         </div>
@@ -549,16 +549,59 @@ export default function LivraisonPage() {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Gestion des Livreurs</h1>
+      <div className="flex items-center justify-between gap-3 mb-5 pl-12 lg:pl-0">
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-800">Livreurs</h1>
         <button
           onClick={() => setNewOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700"
+          className="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 whitespace-nowrap"
         >
-          <Plus size={14} /> Nouveau Livreur
+          <Plus size={14} /> Nouveau
         </button>
+      </div>
+
+      {/* Téléphone : une carte par livreur, avec ses réglages bien visibles
+          (le tableau coupait la colonne Actions hors de l'écran). */}
+      <div className="sm:hidden space-y-3">
+        {livreurs.map((l) => {
+          const apiCfg = load(`api_config_${l.id}`, {});
+          return (
+            <div key={l.id} className="bg-white border border-gray-200 rounded-xl shadow-sm p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className={`font-bold text-base ${l.isOzone ? 'text-orange-600' : 'text-blue-700'}`}>
+                    {l.nom}
+                    {apiCfg.actif && <span className="ml-2 align-middle text-[11px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-medium">API</span>}
+                  </p>
+                  <p className="text-sm text-gray-600 mt-0.5">{l.telephone || '—'}</p>
+                  {l.adresse && <p className="text-xs text-gray-400 mt-0.5 truncate">{l.adresse}</p>}
+                </div>
+                <span className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-bold ${l.statut ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+                  {l.statut ? 'Actif' : 'Inactif'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                <button onClick={() => setFraisLivreur(l)}
+                  className="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold">
+                  <DollarSign size={14} /> Frais
+                </button>
+                <button onClick={() => setEditModal(l)}
+                  className="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-yellow-100 text-yellow-700 text-sm font-semibold">
+                  <Pencil size={14} /> Modifier
+                </button>
+                <button onClick={() => setApiModal(l)}
+                  className="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-blue-100 text-blue-700 text-sm font-semibold">
+                  <Settings size={14} /> API
+                </button>
+                <button onClick={() => deleteLivreur(l.id)}
+                  className="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-red-50 text-red-600 text-sm font-semibold">
+                  <Trash2 size={14} /> Supprimer
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Table */}
