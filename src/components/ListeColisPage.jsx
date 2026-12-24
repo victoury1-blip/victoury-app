@@ -22,6 +22,9 @@ import ScanModal from './colis/ScanModal';
 import { estRecu, estEchange } from '../lib/colisRetours';
 import { couleurProduit } from '../lib/couleurProduit';
 import NoteCommande from './orders/NoteCommande';
+import { facturesParCommande, aRefacturer } from '../data/factures';
+
+const STATUS_LABELS_COURTS = { annule: 'Annulé', refuse: 'Refusé', livre: 'Livré', change: 'Changé', retour_recu: 'Retour', pret_retour: 'Retour' };
 import { chargerEtapeOzon, lireEtapesCache, ecrireEtapeCache } from '../lib/ozonEtape';
 function isLight(hex) {
   if (!hex || hex.length < 7) return true;
@@ -784,37 +787,27 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
     setSentLivreurInfo(next);
   }
 
-  const [paidOrderIds, setPaidOrderIds] = useState(() => {
-    try {
-      const factures = JSON.parse(localStorage.getItem('victoury_factures') || '[]');
-      const ids = new Set();
-      factures.forEach(f => { if (f.statut === 'paye') (f.colis || []).forEach(c => ids.add(c.orderId)); });
-      return ids;
-    } catch { return new Set(); }
-  });
-
+  /* Factures du livreur : numéro de facture par commande, et « Versé »
+     seulement si la commande y figure comme LIVRÉE (une commande facturée
+     « Annulé » puis livrée n'a pas encore été payée par le livreur). */
+  const lireFacturesColis = () => {
+    try { return facturesParCommande(JSON.parse(localStorage.getItem('victoury_factures') || '[]')); }
+    catch { return new Map(); }
+  };
+  const [facturesColis, setFacturesColis] = useState(lireFacturesColis);
   useEffect(() => {
-    function onStorage(e) {
-      if (e.key === 'victoury_factures') {
-        try {
-          const factures = JSON.parse(e.newValue || '[]');
-          const ids = new Set();
-          factures.forEach(f => { if (f.statut === 'paye') (f.colis || []).forEach(c => ids.add(c.orderId)); });
-          setPaidOrderIds(ids);
-        } catch {}
-      }
-    }
+    const onStorage = (e) => { if (e.key === 'victoury_factures') setFacturesColis(lireFacturesColis()); };
     window.addEventListener('storage', onStorage);
-    const interval = setInterval(() => {
-      try {
-        const factures = JSON.parse(localStorage.getItem('victoury_factures') || '[]');
-        const ids = new Set();
-        factures.forEach(f => { if (f.statut === 'paye') (f.colis || []).forEach(c => ids.add(c.orderId)); });
-        setPaidOrderIds(ids);
-      } catch {}
-    }, 5000);
+    const interval = setInterval(() => setFacturesColis(lireFacturesColis()), 5000);
     return () => { window.removeEventListener('storage', onStorage); clearInterval(interval); };
   }, []);
+  const paidOrderIds = useMemo(() => {
+    const ids = new Set();
+    for (const [id, entrees] of facturesColis) {
+      if (entrees.some(e => e.statut === 'paye' && ['livre', 'change', 'echange_recu'].includes(e.status))) ids.add(id);
+    }
+    return ids;
+  }, [facturesColis]);
 
   const facturedIds = useMemo(() => new Set([...manualFacture, ...paidOrderIds]), [manualFacture, paidOrderIds]);
 
@@ -1483,6 +1476,18 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
 
                     {/* Sous-statut Facturé : si la facture est VERSÉE, le colis est verrouillé
                         « Facturé » (non modifiable) + badge « Versé » dessous. Sinon menu déroulant. */}
+                    {/* Facture(s) où figure la commande, comme le BL d'Ozon. */}
+                    {facturesColis.has(o.id) && (
+                      <span className="text-[10px] font-mono text-gray-500 leading-tight">
+                        {facturesColis.get(o.id).map(e => e.ref).filter(Boolean).join(' · ')}
+                      </span>
+                    )}
+                    {aRefacturer(o, facturesColis.get(o.id)) && (
+                      <span className="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 rounded-md px-1.5 py-0.5 leading-snug max-w-[150px]"
+                        title="Facturée quand elle n'était pas livrée : son argent n'est pas encore compté. Ajoutez-la à une nouvelle facture.">
+                        ↻ Facturée comme {facturesColis.get(o.id).map(e => STATUS_LABELS_COURTS[e.status] || e.status).join('/')} — à refacturer
+                      </span>
+                    )}
                     {o.status === 'livre' && (
                       paidOrderIds.has(o.id) ? (
                         <div className="flex flex-col items-start gap-1">

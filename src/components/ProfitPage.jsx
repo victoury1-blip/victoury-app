@@ -324,7 +324,10 @@ export default function ProfitPage({ orders = [], setOrders }) {
     // synchro) : sans dédoublonnage, son chiffre d'affaires est compté deux fois.
     const seen = new Set();
     return colis.filter(c => {
-      const k = c.orderId;
+      // Par commande ET statut : une commande facturée « Annulé » puis
+      // refacturée « Livré » compte ses deux lignes (frais) mais son chiffre
+      // d'affaires une seule fois (seule la ligne livrée en a).
+      const k = c.orderId != null ? `${c.orderId}|${c.status}` : null;
       if (!k) return true;
       if (seen.has(k)) return false;
       seen.add(k);

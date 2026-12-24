@@ -136,3 +136,33 @@ export const ELIGIBLE_STATUSES = ['livre', 'refuse', 'annule', 'change'];
 export function statusLabel(s) {
   return { livre: 'Livré', refuse: 'Refusé', annule: 'Annulé', change: 'Échangé' }[s] || s;
 }
+
+/* ── Une commande dans les factures ──
+ * Le colis d'une facture est une COPIE de la commande au moment de la
+ * facture. Une commande facturée « Annulé » (pas de réponse) puis livrée
+ * reste donc comptée sans son argent : il faut la refacturer comme livrée. */
+const STATUTS_ENCAISSES = new Set(['livre', 'change', 'echange_recu']);
+
+/** Index orderId → [{ ref, statut, status, fraisLivraison }] (factures dans l'ordre). */
+export function facturesParCommande(factures) {
+  const m = new Map();
+  for (const f of factures || []) {
+    for (const c of f?.colis || []) {
+      if (c?.orderId == null) continue;
+      if (!m.has(c.orderId)) m.set(c.orderId, []);
+      m.get(c.orderId).push({ ref: f.ref, statut: f.statut, status: c.status, fraisLivraison: c.fraisLivraison || 0, factureId: f.id });
+    }
+  }
+  return m;
+}
+
+/** Livrée aujourd'hui mais jamais facturée comme livrée (seulement annulé/refusé…). */
+export function aRefacturer(order, entrees) {
+  if (!order || !STATUTS_ENCAISSES.has(order.status) || !entrees?.length) return false;
+  return !entrees.some(e => STATUTS_ENCAISSES.has(e.status));
+}
+
+/** Frais déjà comptés pour cette commande dans les anciennes factures. */
+export function fraisDejaFactures(entrees) {
+  return (entrees || []).reduce((s, e) => s + (Number(e.fraisLivraison) || 0), 0);
+}

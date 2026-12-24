@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { findCityRow, feeFromRow } from '../lib/cityMatch';
 import { Plus, Printer, X, Eye, ArrowLeft, Trash2, RefreshCw, Folder, FolderOpen, ChevronDown, ChevronRight } from 'lucide-react';
-import { loadFactures, saveFactures, loadFacturesRemote, supprimerFacture, fusionnerFactures, lireSupprimees, nextRef, ELIGIBLE_STATUSES, statusLabel, dedupeFactures } from '../data/factures';
+import { loadFactures, saveFactures, loadFacturesRemote, supprimerFacture, fusionnerFactures, lireSupprimees, nextRef, ELIGIBLE_STATUSES, statusLabel, dedupeFactures, facturesParCommande, aRefacturer, fraisDejaFactures } from '../data/factures';
 import { supabase } from '../lib/supabase';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import { fmtDate } from '../lib/dateUtils';
@@ -527,18 +527,18 @@ function NewFactureModal({ orders, onClose, onCreated }) {
     })();
   }, []);
 
-  // Commandes déjà présentes dans une facture existante : à exclure de la nouvelle facture.
-  const invoicedIds = useMemo(() => {
-    const set = new Set();
-    try { loadFactures().forEach(f => (f?.colis || []).forEach(c => c?.orderId != null && set.add(c.orderId))); } catch {}
-    return set;
+  // Commandes déjà présentes dans une facture existante : à exclure de la
+  // nouvelle facture — SAUF celles facturées « Annulé/Refusé » puis livrées :
+  // leur argent n'a jamais été compté, elles reviennent ici (« à refacturer »).
+  const parCommande = useMemo(() => {
+    try { return facturesParCommande(loadFactures()); } catch { return new Map(); }
   }, []);
 
   const eligible = useMemo(() => orders.filter(o =>
     ELIGIBLE_STATUSES.includes(o.status) && (o.validated || o.trackingNumber)
-    && !invoicedIds.has(o.id)
+    && (!parCommande.has(o.id) || aRefacturer(o, parCommande.get(o.id)))
     && (livreur ? normName(o.recipient?.delivery) === normName(livreur) : true)
-  ), [orders, livreur, invoicedIds]);
+  ), [orders, livreur, parCommande]);
 
   const livreurs = useMemo(() => {
     const seen = new Map();
@@ -551,7 +551,11 @@ function NewFactureModal({ orders, onClose, onCreated }) {
 
   function getFraisForOrder(o) {
     const auto = getLivreurFrais(o.recipient?.delivery || livreur, o.recipient?.city, o.status, fraisCache, livreursList, o.echange);
-    return auto !== null ? auto : fraisDefault;
+    const base = auto !== null ? auto : fraisDefault;
+    // Refacturée : le frais « annulé » est déjà dans l'ancienne facture, on ne
+    // compte que la différence avec le frais « livré ».
+    const deja = parCommande.has(o.id) ? fraisDejaFactures(parCommande.get(o.id)) : 0;
+    return Math.max(0, base - deja);
   }
 
   function toggleAll() {
@@ -720,6 +724,11 @@ function NewFactureModal({ orders, onClose, onCreated }) {
                     <input type="checkbox" checked={selected[o.id] !== undefined} onChange={() => toggleOne(o.id)} className="w-4 h-4" />
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold text-blue-700">{o.id}</div>
+                      {parCommande.has(o.id) && (
+                        <div className="text-[10px] font-semibold text-amber-700">
+                          ↻ À refacturer : déjà dans {parCommande.get(o.id).map(e => `${e.ref} (${statusLabel(e.status)})`).join(', ')}
+                        </div>
+                      )}
                       <div className="text-xs text-gray-600 truncate">{o.recipient?.name}</div>
                       {o.recipient?.city && <div className="text-xs text-gray-400">{o.recipient.city}</div>}
                     </div>

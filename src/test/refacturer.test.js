@@ -1,0 +1,16 @@
+import { describe, it, expect } from 'vitest';
+import { facturesParCommande, aRefacturer, fraisDejaFactures } from '../data/factures';
+describe('commande facturée annulée puis livrée', () => {
+  const factures = [{ id: 'F1', ref: 'FAC-0012', statut: 'paye', colis: [{ orderId: 'VI01628', status: 'annule', fraisLivraison: 10 }, { orderId: 'VI2', status: 'livre', fraisLivraison: 30 }] }];
+  const m = facturesParCommande(factures);
+  it('retrouve le numéro de facture', () => {
+    expect(m.get('VI01628')[0]).toMatchObject({ ref: 'FAC-0012', status: 'annule' });
+  });
+  it('à refacturer seulement si livrée et jamais facturée livrée', () => {
+    expect(aRefacturer({ id: 'VI01628', status: 'livre' }, m.get('VI01628'))).toBe(true);
+    expect(aRefacturer({ id: 'VI01628', status: 'annule' }, m.get('VI01628'))).toBe(false);
+    expect(aRefacturer({ id: 'VI2', status: 'livre' }, m.get('VI2'))).toBe(false);
+    expect(aRefacturer({ id: 'X', status: 'livre' }, undefined)).toBe(false);
+  });
+  it('frais déjà facturés', () => { expect(fraisDejaFactures(m.get('VI01628'))).toBe(10); });
+});
