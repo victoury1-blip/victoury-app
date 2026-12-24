@@ -718,71 +718,92 @@ function NewFactureModal({ orders, onClose, onCreated }) {
             {eligible.length === 0 ? (
               <div className="py-8 text-center text-gray-400 text-sm">Aucune commande éligible</div>
             ) : (
-              <div className="divide-y divide-gray-50 max-h-52 overflow-y-auto">
-                {eligible.map(o => (
-                  <div key={o.id} className={`flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 ${selected[o.id] !== undefined ? 'bg-blue-50/40' : ''}`}>
-                    <input type="checkbox" checked={selected[o.id] !== undefined} onChange={() => toggleOne(o.id)} className="w-4 h-4" />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-blue-700">{o.id}</div>
-                      {parCommande.has(o.id) && (
-                        <div className="text-[10px] font-semibold text-amber-700">
-                          ↻ À refacturer : déjà dans {parCommande.get(o.id).map(e => `${e.ref} (${statusLabel(e.status)})`).join(', ')}
+              <div className="divide-y divide-gray-100 max-h-[45vh] overflow-y-auto">
+                {eligible.map(o => {
+                  const coche = selected[o.id] !== undefined;
+                  const autoFrais = getLivreurFrais(o.recipient?.delivery || livreur, o.recipient?.city, o.status, fraisCache, livreursList, o.echange);
+                  const badge = o.status === 'livre' ? 'bg-green-100 text-green-700 border-green-300'
+                    : o.status === 'refuse' ? 'bg-red-100 text-red-700 border-red-300'
+                    : o.status === 'annule' ? 'bg-orange-100 text-orange-700 border-orange-300'
+                    : 'bg-gray-100 text-gray-600 border-gray-300';
+                  return (
+                    <div key={o.id} className={`px-3 sm:px-4 py-3 ${coche ? 'bg-blue-50/50' : 'bg-white'}`}>
+                      {/* Ligne 1 : case, numéro, statut, prix */}
+                      <label className="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" checked={coche} onChange={() => toggleOne(o.id)} className="w-5 h-5 mt-0.5 shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-blue-700 font-mono truncate">{o.id}</span>
+                            <span className="text-sm font-bold text-gray-900 whitespace-nowrap">{fmt(o.price)} DH</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 mt-0.5">
+                            <span className="text-xs text-gray-600 truncate">
+                              {o.recipient?.name}{o.recipient?.city ? ` · ${o.recipient.city}` : ''}
+                            </span>
+                            <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold border whitespace-nowrap ${badge}`}>{statusLabel(o.status)}</span>
+                          </div>
+                          {parCommande.has(o.id) && (
+                            <div className="text-[11px] font-semibold text-amber-700 mt-1">
+                              ↻ À refacturer : déjà dans {parCommande.get(o.id).map(e => `${e.ref} (${statusLabel(e.status)})`).join(', ')}
+                            </div>
+                          )}
                         </div>
-                      )}
-                      <div className="text-xs text-gray-600 truncate">{o.recipient?.name}</div>
-                      {o.recipient?.city && <div className="text-xs text-gray-400">{o.recipient.city}</div>}
-                    </div>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-semibold border ${
-                      o.status === 'livre' ? 'bg-green-100 text-green-700 border-green-300' :
-                      o.status === 'refuse' ? 'bg-red-100 text-red-700 border-red-300' :
-                      'bg-gray-100 text-gray-600 border-gray-300'
-                    }`}>{statusLabel(o.status)}</span>
-                    <div className="font-bold text-gray-800 text-sm w-20 text-right">{fmt(o.price)} DH</div>
-                    {selected[o.id] !== undefined && (() => {
-                      const autoFrais = getLivreurFrais(o.recipient?.delivery || livreur, o.recipient?.city, o.status, fraisCache, livreursList, o.echange);
-                      return (
-                        <div className="flex items-center gap-1 w-32">
-                          <span className="text-xs text-gray-400">Frais:</span>
-                          <input type="number" value={selected[o.id]}
+                      </label>
+                      {/* Ligne 2 : frais du livreur */}
+                      {coche && (
+                        <div className="flex items-center justify-end gap-2 mt-2 pl-8">
+                          <span className="text-xs text-gray-500">Frais livreur</span>
+                          <input type="number" inputMode="decimal" value={selected[o.id]}
                             onChange={e => setSelected(prev => ({ ...prev, [o.id]: Number(e.target.value) }))}
-                            className="border border-gray-200 rounded px-2 py-0.5 text-xs w-16 text-center" />
+                            className="border border-gray-300 rounded-lg px-2 py-1 text-sm w-20 text-center font-semibold bg-white" />
+                          <span className="text-xs text-gray-500">DH</span>
                           {autoFrais !== null
-                            ? <span className="text-xs text-green-500" title={o.echange ? 'Tarif échange auto-détecté' : 'Frais auto-détecté'}>{o.echange ? '⇄' : '✓'}</span>
+                            ? <span className="text-xs text-green-600" title={o.echange ? 'Tarif échange auto-détecté' : 'Frais auto-détecté'}>{o.echange ? '⇄' : '✓'}</span>
                             /* Ville absente du tarif du livreur : sans ce
                                signal, le frais restait à 0 sans que rien ne
                                l'indique, et la marge du colis était fausse. */
                             : <span className="text-xs text-amber-500" title={`Ville « ${o.recipient?.city || '—'} » absente du tarif de ce livreur — saisissez le frais à la main`}>⚠</span>}
                         </div>
-                      );
-                    })()}
-                  </div>
-                ))}
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
 
           {/* Summary */}
-          {selOrders.length > 0 && (
-            <div className="grid grid-cols-4 gap-3">
-              {[
-                { label: 'Livré', val: selOrders.filter(o=>o.status==='livre').length, unit: 'colis', color: 'text-green-700' },
-                { label: 'Refusé/Annulé', val: selOrders.filter(o=>o.status!=='livre').length, unit: 'colis', color: 'text-red-600' },
-                { label: 'Total brut', val: `${fmt(totalLivre)} DH`, color: 'text-gray-800' },
-                { label: 'Net à recevoir', val: `${fmt(totalNet)} DH`, color: 'text-blue-700 font-bold' },
-              ].map(item => (
-                <div key={item.label} className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-                  <div className="text-xs text-gray-400">{item.label}</div>
-                  <div className={`text-lg font-bold ${item.color}`}>{item.val} <span className="text-xs font-normal">{item.unit || ''}</span></div>
+          {selOrders.length > 0 && (() => {
+            const nLivre = selOrders.filter(o => o.status === 'livre').length;
+            return (
+              <div className="border border-gray-200 rounded-xl overflow-hidden">
+                <div className="grid grid-cols-2 divide-x divide-gray-200 bg-gray-50">
+                  <div className="px-3 py-2.5">
+                    <p className="text-[11px] text-gray-500">Livrés</p>
+                    <p className="text-base font-bold text-green-700">{nLivre} colis</p>
+                  </div>
+                  <div className="px-3 py-2.5">
+                    <p className="text-[11px] text-gray-500">Refusés / Annulés</p>
+                    <p className="text-base font-bold text-red-600">{selOrders.length - nLivre} colis</p>
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
+                <div className="px-3 py-2.5 space-y-1.5 text-sm border-t border-gray-200">
+                  <div className="flex justify-between"><span className="text-gray-500">Encaissé (livrés)</span><span className="font-semibold text-gray-800 tabular-nums">{fmt(totalLivre)} DH</span></div>
+                  <div className="flex justify-between"><span className="text-gray-500">Frais du livreur</span><span className="font-semibold text-red-600 tabular-nums">− {fmt(totalFrais)} DH</span></div>
+                </div>
+                <div className="px-3 py-3 flex justify-between items-center bg-blue-50 border-t border-blue-100">
+                  <span className="text-sm font-bold text-blue-900">Net à recevoir</span>
+                  <span className="text-xl font-bold text-blue-700 tabular-nums">{fmt(totalNet)} DH</span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
-        <div className="flex justify-end gap-3 px-6 py-4 border-t">
+        <div className="flex justify-end gap-3 px-4 sm:px-6 py-4 border-t">
           <button onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">Annuler</button>
           <button onClick={create} disabled={!selOrders.length || creating}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 disabled:opacity-40">
+            className="flex-1 sm:flex-none px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 disabled:opacity-40">
             {creating ? 'Création…' : `Créer la facture (${selOrders.length} colis)`}
           </button>
         </div>
