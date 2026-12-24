@@ -1,3 +1,6 @@
+import { vi } from 'vitest';
+vi.mock('../lib/supabase', () => ({ supabase: {} }));
+vi.mock('../lib/cloudSettings', () => ({ cloudGet: vi.fn(), cloudSet: vi.fn() }));
 import { describe, it, expect } from 'vitest';
 import { facturesParCommande, aRefacturer, fraisDejaFactures } from '../data/factures';
 describe('commande facturée annulée puis livrée', () => {
