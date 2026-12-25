@@ -28,6 +28,7 @@ import {
   Trash2,
   History,
   PackagePlus,
+  Images,
   AlertTriangle,
   BookmarkPlus,
   Bookmark,
@@ -57,6 +58,7 @@ import { decrementerStockManuel, ajusterStockManuelSiConfirmeeModifiee } from '.
 import StatusBadge from './orders/StatusBadge';
 import HistoryModal from './orders/HistoryModal';
 import RemettreStockModal from './orders/RemettreStockModal';
+import PhotosWhatsAppModal from './orders/PhotosWhatsAppModal';
 import { estImportSheet } from '../lib/colisRetours';
 import CustomerHistoryModal from './orders/CustomerHistoryModal';
 import StatusChangeModal from './orders/StatusChangeModal';
@@ -413,6 +415,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
   const [modifiedIds, setModifiedIds] = useState(new Set());
   const [historyOrder, setHistoryOrder] = useState(null);
   const [stockOrder, setStockOrder] = useState(null);
+  const [photosOrder, setPhotosOrder] = useState(null);
   const [customerHistory, setCustomerHistory] = useState(null);
   const [chicSending, setChicSending] = useState(null);
 
@@ -1246,6 +1249,13 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                       <Pencil size={13} />
                     </button>
                     <button
+                      onClick={() => setPhotosOrder(order)}
+                      className="p-1.5 rounded bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
+                      title="Envoyer les photos sur WhatsApp" aria-label="Photos WhatsApp"
+                    >
+                      <Images size={13} />
+                    </button>
+                    <button
                       onClick={() => setHistoryOrder(order)}
                       className="p-1.5 rounded bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors"
                       title="Historique" aria-label="Historique"
@@ -1353,6 +1363,13 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
                     title="Modifier"
                   >
                     <Pencil size={15} />
+                  </button>
+                  <button
+                    onClick={() => setPhotosOrder(order)}
+                    className="p-2 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
+                    title="Envoyer les photos sur WhatsApp" aria-label="Photos WhatsApp"
+                  >
+                    <Images size={15} />
                   </button>
                   <button
                     onClick={() => setHistoryOrder(order)}
@@ -1463,6 +1480,7 @@ export default function OrdersPage({ activeTab, setActiveTab, externalOrders, se
         />
       )}
 
+      {photosOrder && <PhotosWhatsAppModal order={photosOrder} onClose={() => setPhotosOrder(null)} />}
       {stockOrder && (
         <RemettreStockModal order={stockOrder} setOrders={setOrders} onClose={() => setStockOrder(null)} />
       )}
