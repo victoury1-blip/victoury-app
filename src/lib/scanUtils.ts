@@ -15,7 +15,7 @@ export interface Order {
     delivery?: string;
   };
   price?: number;
-  products?: Array<{ name?: string; color?: string; size?: string; qty?: number }>;
+  products?: Array<{ name?: string; color?: string; size?: string; qty?: number; retour?: boolean }>;
   product?: { name?: string };
   recu?: boolean;
   [key: string]: unknown;
@@ -73,8 +73,13 @@ export function checkRamassageScan(order: Order | undefined): ScanCheck {
 }
 
 /** Règle métier du scan retour. */
+/** Colis livré dont un article revient (retour partiel) : accepté au scan, statut gardé. */
+export const estRetourPartielScan = (order: Order | undefined): boolean =>
+  !!order && ['livre', 'change', 'echange_recu'].includes(order.status) && !!order.products?.some(p => p?.retour);
+
 export function checkRetourScan(order: Order | undefined): ScanCheck {
   if (!order) return { ok: false, reason: 'not_found' };
+  if (estRetourPartielScan(order)) return { ok: true };
   if (!RETOUR_ACCEPTED.has(order.status)) return { ok: false, reason: 'statut_invalide' };
   return { ok: true };
 }

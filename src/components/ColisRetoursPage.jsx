@@ -9,7 +9,7 @@ import useSearchShortcut from '../hooks/useSearchShortcut';
 import useDebounce from '../hooks/useDebounce';
 import Pagination, { paginate } from './Pagination';
 import PhoneChip, { normalizePhone } from './PhoneChip';
-import { estColisRetour, estRecu, estEchange, lireRecuIdsLocal, dateAjout } from '../lib/colisRetours';
+import { estColisRetour, estRecu, estEchange, lireRecuIdsLocal, dateAjout, estRetourPartiel } from '../lib/colisRetours';
 import { couleurProduit } from '../lib/couleurProduit';
 import DeliveryStatusModal from './colis/DeliveryStatusModal';
 import { COLIS_PIPELINE } from '../data/colisPipeline';
@@ -272,7 +272,9 @@ export default function ColisRetoursPage({ orders, setOrders }) {
                     <td className="px-4 py-3 text-gray-600">{o.recipient?.city || '—'}</td>
                     <td className="px-4 py-3 text-gray-700 text-sm">
                       {prods.map((p, i) => (
-                        <div key={i} className="whitespace-nowrap">
+                        <div key={i} className={`whitespace-nowrap ${estRetourPartiel(o) && !p?.retour ? 'opacity-40 line-through' : ''}`}
+                          title={estRetourPartiel(o) && !p?.retour ? 'Gardé par la cliente' : undefined}>
+                          {p?.retour && <span className="mr-1 text-[10px] font-bold text-white bg-orange-500 rounded px-1 py-0.5">↩</span>}
                           <span className="font-semibold" style={{ color: couleurProduit(p?.name) }}>{p?.name}</span>
                           {p?.size && <span className="ml-1 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded px-1.5 py-0.5">{p.size}</span>}
                           {p?.qty > 1 && <span className="ml-1 text-xs text-gray-500">×{p.qty}</span>}
@@ -287,6 +289,9 @@ export default function ColisRetoursPage({ orders, setOrders }) {
                       <div className="flex flex-col items-start gap-1">
                         <StatutBadge status={o.status} />
                         {/* Échange : c'est l'ancien article rapporté par le livreur qu'on attend. */}
+                        {estRetourPartiel(o) && (
+                          <span className="text-[11px] font-semibold text-orange-700 bg-orange-50 border border-orange-200 rounded-full px-2 py-0.5 whitespace-nowrap">↩ Retour partiel</span>
+                        )}
                         {estEchange(o) && (
                           <span className="text-[11px] font-semibold text-violet-700 bg-violet-50 border border-violet-200 rounded-full px-2 py-0.5 whitespace-nowrap">🔄 Échange</span>
                         )}

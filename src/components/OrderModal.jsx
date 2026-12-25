@@ -339,6 +339,14 @@ export default function OrderModal({ order, onClose, onSave }) {
                       onChange={(e) => updateProduct(idx, 'qty', Number(e.target.value))}
                       className="border border-gray-200 rounded-lg px-2 py-2 text-sm text-center text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-200 bg-white w-12 shrink-0"
                     />
+                    {/* Retour partiel : la cliente rend CET article et garde les autres. */}
+                    {form.products.length > 1 && (
+                      <button type="button" onClick={() => updateProduct(idx, 'retour', !prod.retour)}
+                        title={prod.retour ? 'Article rendu (retour partiel) — cliquer pour annuler' : 'Marquer cet article comme rendu (retour partiel)'}
+                        className={`px-2 py-2 rounded-lg text-xs font-bold shrink-0 border transition ${prod.retour ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-orange-600 border-orange-300 hover:bg-orange-50'}`}>
+                        ↩ Retour
+                      </button>
+                    )}
                     <button onClick={() => removeProduct(idx)} aria-label="Supprimer"
                       className="ml-auto p-2 rounded-lg bg-red-500 text-white hover:bg-red-600 shrink-0 transition">
                       <Trash2 size={13} />

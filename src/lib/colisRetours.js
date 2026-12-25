@@ -49,10 +49,19 @@ export const estEchange = (o) => STATUTS_ECHANGE.has(o?.status);
 export const estEchangeARecevoir = (o) =>
   estEchange(o) && estDansColis(o) && !estImportSheet(o) && dateAjout(o) >= DEBUT_ECHANGES_A_RECEVOIR;
 
-/** Colis refusé / annulé / en retour, ou échange dont l'ancien article revient,
-    issu de la Liste des Colis (hors import Google Sheets). */
+/* Retour PARTIEL : la commande a plusieurs articles, la cliente en a gardé
+ * une partie et rendu le reste (article marqué « retour » dans la commande).
+ * Le colis reste « Livré », mais l'article rendu doit être pointé « reçu ». */
+const produitsDe = (o) => (o?.products?.length ? o.products : (o?.product ? [o.product] : []));
+export const articlesEnRetour = (o) => produitsDe(o).filter(p => p?.retour);
+const STATUTS_GARDES = new Set(['livre', 'change', 'echange_recu']);
+export const estRetourPartiel = (o) =>
+  STATUTS_GARDES.has(o?.status) && articlesEnRetour(o).length > 0 && estDansColis(o) && !estImportSheet(o);
+
+/** Colis refusé / annulé / en retour, échange dont l'ancien article revient,
+    ou retour partiel, issu de la Liste des Colis (hors import Google Sheets). */
 export const estColisRetour = (o) =>
-  (RETOUR_SET.has(o?.status) && estDansColis(o) && !estImportSheet(o)) || estEchangeARecevoir(o);
+  (RETOUR_SET.has(o?.status) && estDansColis(o) && !estImportSheet(o)) || estEchangeARecevoir(o) || estRetourPartiel(o);
 
 /** Liste locale héritée des colis cochés « reçu » avant la colonne orders.recu. */
 export function lireRecuIdsLocal() {

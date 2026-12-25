@@ -36,3 +36,15 @@ describe('onglet Relance', () => {
     expect(estRelance({ status: 'nouveau', note: 'Commande du site' })).toBe(false);
   });
 });
+
+import { estRetourPartiel, estColisRetour } from '../lib/colisRetours';
+import { checkRetourScan } from '../lib/scanUtils';
+describe('retour partiel', () => {
+  const o = { id: 'VI9', trackingNumber: 'VI9', validated: true, status: 'livre', products: [{ name: 'Taupe', size: 'XXL' }, { name: 'Bordeaux', size: 'XXL', retour: true }] };
+  it('apparaît dans les retours et passe au scan', () => {
+    expect(estRetourPartiel(o)).toBe(true);
+    expect(estColisRetour(o)).toBe(true);
+    expect(checkRetourScan(o).ok).toBe(true);
+    expect(estRetourPartiel({ ...o, products: [{ name: 'Taupe' }, { name: 'Bordeaux' }] })).toBe(false);
+  });
+});

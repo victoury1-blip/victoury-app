@@ -4,7 +4,7 @@ import { QrCode, CheckCircle, Package, List, Trash2, X, ArrowLeft, Eye, Lock, Ro
 import { supabase } from '../lib/supabase';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import { printBon } from '../lib/printBon';
-import { findOrderByCode, checkRetourScan, retourTargetStatus } from '../lib/scanUtils';
+import { findOrderByCode, checkRetourScan, retourTargetStatus, estRetourPartielScan } from '../lib/scanUtils';
 import BoutonFlash from './BoutonFlash';
 import useBarcodeScanner from '../hooks/useBarcodeScanner';
 import { fmtDate, now } from '../lib/dateUtils';
@@ -56,7 +56,8 @@ function ScannerRetourPage({ orders, setOrders }) {
        case « Reçu ». Sans ce changement, la Liste des Colis continuait de
        l'afficher « Prêt retour » ou « Refusé », et rien ne distinguait ce qui
        était rentré de ce qui était encore dehors. */
-    const nouveauStatut = retourTargetStatus(order.status);
+    // Retour partiel : la cliente a gardé un article, le colis reste « Livré ».
+    const nouveauStatut = estRetourPartielScan(order) ? order.status : retourTargetStatus(order.status);
     setOrders(prev => prev.map(o => o.id === order.id ? { ...o, recu: true, status: nouveauStatut, dateUpdated: now() } : o));
     // source de vérité : colonnes recu + status (synchro realtime entre appareils)
     supabase.from('orders').update({ recu: true, status: nouveauStatut, date_updated: now() }).eq('id', order.id).then(({ error }) => {

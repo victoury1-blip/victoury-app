@@ -19,7 +19,7 @@ import Toggle from './Toggle';
 import { findOrderByCode } from '../lib/scanUtils';
 import DeliveryStatusModal, { DELIVERY_STATUSES } from './colis/DeliveryStatusModal';
 import ScanModal from './colis/ScanModal';
-import { estRecu, estEchange } from '../lib/colisRetours';
+import { estRecu, estEchange, estRetourPartiel, articlesEnRetour } from '../lib/colisRetours';
 import { couleurProduit } from '../lib/couleurProduit';
 import NoteCommande from './orders/NoteCommande';
 import { facturesParCommande, aRefacturer, ignorerRefacture, chargerIgnoresRefacture } from '../data/factures';
@@ -1517,7 +1517,12 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                     )}
                     {/* Sous-statut Reçu / Non-reçu — menu déroulant */}
                     {/* Échange : l'ancien article revient aussi au local, à pointer pareil. */}
-                    {(o.status === 'refuse' || o.status === 'annule' || o.status === 'retour_recu' || estEchange(o)) && (
+                    {estRetourPartiel(o) && (
+                      <span className="text-[10px] font-bold text-orange-800 bg-orange-100 border border-orange-300 rounded-md px-1.5 py-0.5 leading-snug max-w-[160px]">
+                        ↩ Retour : {articlesEnRetour(o).map(p => `${p.name}${p.size ? ` ${p.size}` : ''}`).join(', ')}
+                      </span>
+                    )}
+                    {(o.status === 'refuse' || o.status === 'annule' || o.status === 'retour_recu' || estEchange(o) || estRetourPartiel(o)) && (
                       <SubStatusDropdown
                         active={estRecu(o, recuIds)}
                         onChange={() => toggleRecu(o.id)}
