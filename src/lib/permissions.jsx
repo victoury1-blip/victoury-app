@@ -25,6 +25,25 @@ const PermissionsContext = createContext({ isAdmin: true, livreurLie: null, perm
 export function PermissionsProvider({ children, session }) {
   const [moderators, setModeratorsState] = useState([]);
   const [loading, setLoading] = useState(true);
+  /* Compte livreur : lu dans la table comptes_livreurs (la liste des
+     modérateurs est rangée dans les réglages du propriétaire, qu'un autre
+     compte ne lit pas). Mis en cache pour ne pas attendre au démarrage. */
+  const CLE_LIVREUR = 'victoury_livreur_lie';
+  const [livreurDb, setLivreurDb] = useState(() => { try { return localStorage.getItem(CLE_LIVREUR) || null; } catch { return null; } });
+  const [livreurCharge, setLivreurCharge] = useState(() => { try { return localStorage.getItem(CLE_LIVREUR) !== null; } catch { return false; } });
+
+  useEffect(() => {
+    const mail = (session?.user?.email || '').toLowerCase();
+    if (!mail) return;
+    supabase.from('comptes_livreurs').select('livreur, actif').eq('email', mail).maybeSingle()
+      .then(({ data, error }) => {
+        if (error) return; // table pas encore créée : on garde le cache
+        const nom = data?.actif ? data.livreur : '';
+        setLivreurDb(nom || null);
+        try { localStorage.setItem(CLE_LIVREUR, nom || ''); } catch { /* stockage plein */ }
+      }, () => {})
+      .finally(() => setLivreurCharge(true));
+  }, [session]);
 
   useEffect(() => {
     if (!session) return;
@@ -50,7 +69,7 @@ export function PermissionsProvider({ children, session }) {
   const allowlist = String(import.meta.env.VITE_ADMIN_EMAILS || '')
     .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
-  const isAdmin = disabled
+  const isAdmin = (disabled || livreurDb)
     ? false
     : currentModerator
       ? currentModerator.role === 'admin'
@@ -59,10 +78,11 @@ export function PermissionsProvider({ children, session }) {
       : !loading && (allowlist.length ? allowlist.includes(email) : true);
 
   // Compte lié à un livreur : espace livreur (ses commandes et factures seulement).
-  const livreurLie = (!disabled && !isAdmin && currentModerator?.livreur) || null;
+  const livreurLie = (!disabled && (livreurDb || (!isAdmin && currentModerator?.livreur))) || null;
 
   function hasPermission(perm) {
     if (disabled) return false;
+    if (livreurLie) return ['liste_colis', 'factures', 'ramassage'].includes(perm);
     if (isAdmin) return true;
     return currentModerator?.permissions?.includes(perm) || false;
   }
@@ -74,7 +94,7 @@ export function PermissionsProvider({ children, session }) {
   }
 
   return (
-    <PermissionsContext.Provider value={{ isAdmin, livreurLie, permissions: currentModerator?.permissions || [], hasPermission, moderators, setModerators, currentModerator, loading }}>
+    <PermissionsContext.Provider value={{ isAdmin, livreurLie, livreurCharge, permissions: currentModerator?.permissions || [], hasPermission, moderators, setModerators, currentModerator, loading }}>
       {children}
     </PermissionsContext.Provider>
   );

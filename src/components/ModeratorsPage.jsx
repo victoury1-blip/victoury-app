@@ -196,6 +196,21 @@ export default function ModeratorsPage() {
     } else {
       setModerators(moderators.map(m => m.email === editModal.email ? { ...entry } : m));
     }
+    // Espace livreur : enregistré aussi côté base (c'est ce qui limite vraiment le compte).
+    {
+      const mail = form.email.trim().toLowerCase();
+      const ancien = editModal !== 'new' ? (editModal.livreur || '') : '';
+      if (form.livreur || ancien) {
+        const { error } = form.livreur
+          ? await supabase.from('comptes_livreurs').upsert({ email: mail, livreur: form.livreur, actif: form.active !== false }, { onConflict: 'email' })
+          : await supabase.from('comptes_livreurs').delete().eq('email', mail);
+        if (error) {
+          setPwMsg('⚠️ Espace livreur non enregistré en base : ' + (/relation|does not exist|schema cache/i.test(error.message)
+            ? 'exécutez d\'abord sql/espace_livreur.sql dans Supabase.' : error.message));
+          return;
+        }
+      }
+    }
     if (password) {
       // Crée réellement le compte de connexion Supabase via la fonction serveur.
       try {
@@ -222,10 +237,13 @@ export default function ModeratorsPage() {
   function deleteMod(email) {
     if (!window.confirm('Supprimer ce modérateur ?')) return;
     setModerators(moderators.filter(m => m.email !== email));
+    supabase.from('comptes_livreurs').delete().eq('email', String(email || '').toLowerCase()).then(() => {}, () => {});
   }
 
   function toggleActive(email) {
+    const m0 = moderators.find(m => m.email === email);
     setModerators(moderators.map(m => m.email === email ? { ...m, active: !m.active } : m));
+    if (m0?.livreur) supabase.from('comptes_livreurs').update({ actif: m0.active === false }).eq('email', String(email).toLowerCase()).then(() => {}, () => {});
   }
 
   if (!isAdmin) {

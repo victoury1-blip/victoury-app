@@ -151,10 +151,10 @@ function OrdersRoute({ orders, setOrdersWithSync, isLoading, onDeleteOrder, curr
 
 /* Compte livreur : ses pages à lui seulement, avec SES commandes. */
 function EspaceLivreur({ orders, setOrdersWithSync, isLoading, children }) {
-  const { livreurLie, loading, moderators } = usePermissions();
+  const { livreurLie, livreurCharge } = usePermissions();
   const siennes = useMemo(() => (livreurLie ? commandesDuLivreur(orders, livreurLie) : orders), [orders, livreurLie]);
-  // Premier chargement sans liste en cache : attendre de savoir si c'est un livreur.
-  if (!livreurLie) return loading && !moderators?.length ? null : children;
+  // Premier chargement sur cet appareil : attendre de savoir si c'est un livreur.
+  if (!livreurLie) return livreurCharge ? children : null;
   return (
     <Routes>
       <Route path="/livreur/ramassage" element={<LivreurRamassagePage orders={siennes} isLoading={isLoading} />} />

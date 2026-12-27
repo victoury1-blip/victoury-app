@@ -858,6 +858,13 @@ function libelleMois(cle) {
 export default function FacturesPage({ orders, livreurLie = null }) {
   // Compte livreur : ses factures seulement, en lecture.
   const lectureSeule = !!livreurLie;
+  // Ses factures viennent du serveur, déjà filtrées (il ne lit pas les réglages de l'équipe).
+  useEffect(() => {
+    if (!livreurLie) return;
+    supabase.rpc('factures_du_livreur').then(({ data, error }) => {
+      if (!error && Array.isArray(data)) setFactures(data);
+    });
+  }, [livreurLie]);
   const toast = useToast();
   const [factures, setFactures] = useState(() => loadFactures());
   const [newOpen, setNewOpen] = useState(false);
