@@ -1,3 +1,4 @@
+import { memeLivreur } from '../lib/espaceLivreur';
 import React, { useState, useMemo, useEffect } from 'react';
 import { findCityRow, feeFromRow } from '../lib/cityMatch';
 import { Plus, Printer, X, Eye, ArrowLeft, Trash2, RefreshCw, Folder, FolderOpen, ChevronDown, ChevronRight } from 'lucide-react';
@@ -854,7 +855,9 @@ function libelleMois(cle) {
   const txt = new Date(a, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   return txt.charAt(0).toUpperCase() + txt.slice(1);
 }
-export default function FacturesPage({ orders }) {
+export default function FacturesPage({ orders, livreurLie = null }) {
+  // Compte livreur : ses factures seulement, en lecture.
+  const lectureSeule = !!livreurLie;
   const toast = useToast();
   const [factures, setFactures] = useState(() => loadFactures());
   const [newOpen, setNewOpen] = useState(false);
@@ -912,13 +915,14 @@ export default function FacturesPage({ orders }) {
   const [notes, setNotes] = useState({});
 
 
-  const livreurs = [...new Set(factures.map(f => f.livreur).filter(Boolean))];
+  const livreurs = [...new Set(factures.filter(f => !livreurLie || memeLivreur(f.livreur, livreurLie)).map(f => f.livreur).filter(Boolean))];
 
   const filtered = useMemo(() => factures.filter(f => {
+    if (livreurLie && !memeLivreur(f.livreur, livreurLie)) return false;
     const matchL = !filterLivreur || f.livreur === filterLivreur;
     const matchS = !filterStatut || f.statut === filterStatut;
     return matchL && matchS;
-  }), [factures, filterLivreur, filterStatut]);
+  }), [factures, filterLivreur, filterStatut, livreurLie]);
 
   // Un dossier par mois, le plus récent en haut
   const groupes = useMemo(() => {
@@ -963,6 +967,7 @@ export default function FacturesPage({ orders }) {
   }
 
   function updateFacture(updated) {
+    if (lectureSeule) return;
     updated = { ...updated, majLe: Date.now() };
     setFactures(prev => {
       const list = prev.map(f => f.id === updated.id ? updated : f);
@@ -983,6 +988,7 @@ export default function FacturesPage({ orders }) {
     }
   }
   function del(id) {
+    if (lectureSeule) return;
     if (!window.confirm('Supprimer cette facture ?')) return;
     setFactures(prev => {
       const list = prev.filter(f => f.id !== id);
@@ -1020,10 +1026,10 @@ export default function FacturesPage({ orders }) {
             <p className="text-xs text-gray-500 mt-0.5">Gestion des factures des livreurs</p>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setNewOpen(true)}
+            {!lectureSeule && <button onClick={() => setNewOpen(true)}
               className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700">
               <Plus size={14} /> Nouvelle facture
-            </button>
+            </button>}
           </div>
         </div>
 

@@ -168,6 +168,10 @@ export default function ModeratorsPage() {
     setForm(p => ({ ...p, permissions: ALL_PERMISSIONS.map(p => p.key) }));
   }
 
+  const livreursDispo = (() => {
+    try { return (JSON.parse(localStorage.getItem('livreurs') || '[]') || []).filter(l => !l.isOzone && l.nom).map(l => l.nom); } catch { return []; }
+  })();
+
   /* Rôles prêts à l'emploi : appliquent un jeu de permissions en un clic. */
   const ROLE_PRESETS = [
     { key: 'confirmation', label: '📞 Confirmation', perms: ['ajout_commandes', 'modif_commandes', 'liste_colis'] },
@@ -423,6 +427,21 @@ export default function ModeratorsPage() {
                 <input value={form.phone || ''} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
                   placeholder="0661842317"
                   className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300" />
+              </div>
+
+              {/* Espace livreur */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">🚚 Espace livreur (optionnel)</label>
+                <select value={form.livreur || ''} onChange={e => setForm(p => ({ ...p, livreur: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-300">
+                  <option value="">— Aucun (compte normal) —</option>
+                  {livreursDispo.map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+                {form.livreur && (
+                  <p className="mt-1 text-[11px] text-blue-700 bg-blue-50 rounded px-2 py-1">
+                    Ce compte verra uniquement les colis de {form.livreur} : « À ramasser », sa Liste des Colis et ses Factures (lecture seule).
+                  </p>
+                )}
               </div>
 
               {/* Password */}

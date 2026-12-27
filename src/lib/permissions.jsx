@@ -20,7 +20,7 @@ const ALL_PERMISSIONS = [
 
 export { ALL_PERMISSIONS };
 
-const PermissionsContext = createContext({ isAdmin: true, permissions: [], hasPermission: () => true, moderators: [], setModerators: () => {}, currentModerator: null, loading: true });
+const PermissionsContext = createContext({ isAdmin: true, livreurLie: null, permissions: [], hasPermission: () => true, moderators: [], setModerators: () => {}, currentModerator: null, loading: true });
 
 export function PermissionsProvider({ children, session }) {
   const [moderators, setModeratorsState] = useState([]);
@@ -58,6 +58,9 @@ export function PermissionsProvider({ children, session }) {
       // (sinon un modérateur voit l'interface complète pendant le chargement).
       : !loading && (allowlist.length ? allowlist.includes(email) : true);
 
+  // Compte lié à un livreur : espace livreur (ses commandes et factures seulement).
+  const livreurLie = (!disabled && !isAdmin && currentModerator?.livreur) || null;
+
   function hasPermission(perm) {
     if (disabled) return false;
     if (isAdmin) return true;
@@ -71,7 +74,7 @@ export function PermissionsProvider({ children, session }) {
   }
 
   return (
-    <PermissionsContext.Provider value={{ isAdmin, permissions: currentModerator?.permissions || [], hasPermission, moderators, setModerators, currentModerator, loading }}>
+    <PermissionsContext.Provider value={{ isAdmin, livreurLie, permissions: currentModerator?.permissions || [], hasPermission, moderators, setModerators, currentModerator, loading }}>
       {children}
     </PermissionsContext.Provider>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { recordHistory } from './lib/orderHistory';
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
@@ -22,6 +22,7 @@ const MaMarchandisePage = React.lazy(() => import('./components/MaMarchandisePag
 const VoiturePage = React.lazy(() => import('./components/VoiturePage'));
 const ChicAffiliatePage = React.lazy(() => import('./components/ChicAffiliatePage'));
 const FacturesPage = React.lazy(() => import('./components/FacturesPage'));
+const LivreurRamassagePage = React.lazy(() => import('./components/LivreurRamassagePage'));
 const ProfitPage = React.lazy(() => import('./components/ProfitPage'));
 const RamassagePage = React.lazy(() => import('./components/RamassagePage'));
 const AutoEntrepreneurPage = React.lazy(() => import('./components/AutoEntrepreneurPage'));
@@ -50,6 +51,7 @@ import useOrderNotifications from './hooks/useOrderNotifications';
 import ErrorBoundary from './components/ErrorBoundary';
 import IOSInstallPrompt from './components/IOSInstallPrompt';
 import { PermissionsProvider, usePermissions } from './lib/permissions';
+import { commandesDuLivreur } from './lib/espaceLivreur';
 import { ToastProvider } from './components/Toast';
 import { generateVictId, isVictCode, formatVictId, setNextNumber } from './lib/victId';
 import { statutOzonColis } from './lib/ozonStatut';
@@ -144,6 +146,22 @@ function OrdersRoute({ orders, setOrdersWithSync, isLoading, onDeleteOrder, curr
       currentUser={currentUser}
       unreserveDeletedIds={unreserveDeletedIds}
     />
+  );
+}
+
+/* Compte livreur : ses pages à lui seulement, avec SES commandes. */
+function EspaceLivreur({ orders, setOrdersWithSync, isLoading, children }) {
+  const { livreurLie, loading, moderators } = usePermissions();
+  const siennes = useMemo(() => (livreurLie ? commandesDuLivreur(orders, livreurLie) : orders), [orders, livreurLie]);
+  // Premier chargement sans liste en cache : attendre de savoir si c'est un livreur.
+  if (!livreurLie) return loading && !moderators?.length ? null : children;
+  return (
+    <Routes>
+      <Route path="/livreur/ramassage" element={<LivreurRamassagePage orders={siennes} isLoading={isLoading} />} />
+      <Route path="/liste-colis" element={<ListeColisPage orders={siennes} setOrders={setOrdersWithSync} isLoading={isLoading} onDeleteOrder={() => {}} />} />
+      <Route path="/factures" element={<FacturesPage orders={siennes} livreurLie={livreurLie} />} />
+      <Route path="*" element={<Navigate to="/livreur/ramassage" replace />} />
+    </Routes>
   );
 }
 
@@ -1296,6 +1314,7 @@ export default function App() {
         <ErrorBoundary>
         <Suspense fallback={<div className="flex items-center justify-center h-full"><div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" /></div>}>
         <div className="page-enter h-full">
+        <EspaceLivreur orders={orders} setOrdersWithSync={setOrdersWithSync} isLoading={isLoading}>
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard orders={orders} isLoading={isLoading} />} />
@@ -1337,6 +1356,7 @@ export default function App() {
           <Route path="/reglage" element={<PermGate perm="reglages"><SettingsPage orders={orders} setOrders={setOrdersWithSync} /></PermGate>} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        </EspaceLivreur>
         </div>
         </Suspense>
         </ErrorBoundary>

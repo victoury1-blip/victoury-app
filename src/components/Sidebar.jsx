@@ -36,6 +36,13 @@ const COULEUR_BADGE_ONGLET = {
   att_stock: 'bg-orange-500',
 };
 
+/* Espace livreur : ses colis à ramasser, sa liste de colis, ses factures. */
+const LIVREUR_ITEMS = [
+  { path: '/livreur/ramassage', label: 'À ramasser', icon: Truck },
+  { path: '/liste-colis', label: 'Liste des Colis', icon: Package },
+  { path: '/factures', label: 'Factures', icon: FileText },
+];
+
 const NAV_ITEMS = [
   { path: '/dashboard',   label: 'Tableau de bord', icon: LayoutDashboard },
   {
@@ -293,7 +300,7 @@ export default function Sidebar({ orders = [], session }) {
   }, []);
   const navigate = useNavigate();
   const location = useLocation();
-  const { hasPermission, isAdmin, currentModerator } = usePermissions();
+  const { hasPermission, isAdmin, currentModerator, livreurLie } = usePermissions();
 
   // Close mobile sidebar on route change
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
@@ -337,7 +344,7 @@ export default function Sidebar({ orders = [], session }) {
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
 
-  const visibleItems = NAV_ITEMS.filter(item => {
+  const visibleItems = livreurLie ? LIVREUR_ITEMS : NAV_ITEMS.filter(item => {
     if (item.adminOnly) return isAdmin;
     if (item.perm) return hasPermission(item.perm);
     return true;
