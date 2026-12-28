@@ -188,7 +188,11 @@ function StatusPicker({ value, onChange }) {
   const { statuses } = useStatuses();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const sorted = [...statuses].filter(s => s.showInColis !== false).sort((a, b) => a.order - b.order);
+  // Compte livreur : seulement les statuts qu'il donne sur le terrain.
+  const { livreurLie } = usePermissions();
+  const sorted = [...statuses].filter(s => s.showInColis !== false)
+    .filter(s => !livreurLie || STATUTS_LIVREUR.includes(s.value))
+    .sort((a, b) => a.order - b.order);
   const current = statuses.find(s => s.value === value);
 
   useEffect(() => {
@@ -229,6 +233,8 @@ function StatusPicker({ value, onChange }) {
     </div>
   );
 }
+
+export const STATUTS_LIVREUR = ['livre', 'refuse', 'annule', 'pas_rep_lv'];
 
 /* ── Status change modal ── */
 function StatusModal({ order, onClose, onSave }) {
