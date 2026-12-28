@@ -6,7 +6,7 @@ import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import useDebounce from '../hooks/useDebounce';
 import { supabase } from '../lib/supabase';
 import Pagination, { paginate } from './Pagination';
-import { Search, X, ChevronDown, Check, Trash2, Phone, Pencil, Truck, User, Package, MapPin, Download, Printer, BookmarkPlus, Bookmark, Clock, ScanLine, Copy, RotateCcw } from 'lucide-react';
+import { Search, X, ChevronDown, Check, Trash2, Phone, Pencil, Truck, User, Package, MapPin, Download, Printer, BookmarkPlus, Bookmark, Clock, ScanLine, Copy, RotateCcw, MessageCircle } from 'lucide-react';
 import OrderModal from './OrderModal';
 import { buildWhatsappMessage } from '../lib/whatsappTemplates';
 import { openLabelPage } from './LabelPrint';
@@ -1393,11 +1393,19 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                     <PhoneChip phone={o.recipient?.phone} whatsapp={telephoneWhatsApp(o)} allOrders={orders} />
                     {/* Espace livreur : message prêt pour fixer la livraison avec la cliente. */}
                     {livreurLie && (o.recipient?.whatsapp || o.recipient?.phone) && (
-                      <a href={`https://wa.me/${numeroWaMe(telephoneWhatsApp(o))}?text=${encodeURIComponent(messageLivreur(o))}`}
-                        target="_blank" rel="noreferrer"
-                        className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold">
-                        💬 WhatsApp
-                      </a>
+                      <div className="mt-2 grid grid-cols-2 gap-2 max-w-xs">
+                        {o.recipient?.phone && (
+                          <a href={`tel:${o.recipient.phone}`}
+                            className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">
+                            <Phone size={15} /> Appeler
+                          </a>
+                        )}
+                        <a href={`https://wa.me/${numeroWaMe(telephoneWhatsApp(o))}?text=${encodeURIComponent(messageLivreur(o))}`}
+                          target="_blank" rel="noreferrer"
+                          className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#25D366] text-white text-sm font-semibold">
+                          <MessageCircle size={15} /> WhatsApp
+                        </a>
+                      </div>
                     )}
                     {/* Le camion identifie une livraison OZON. Un livreur PERSONNEL
                         (ex. Mohamed Afkyr) n'a rien à voir avec Ozon : icône personne. */}

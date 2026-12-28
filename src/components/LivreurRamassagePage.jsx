@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Phone, MapPin, Search, PackageCheck, Undo2, Truck, Wallet, X, MessageCircle } from 'lucide-react';
-import { telephoneWhatsApp, numeroWaMe } from '../lib/telephoneWhatsApp';
+import { MapPin, Search, PackageCheck, Undo2, Truck, Wallet, X } from 'lucide-react';
 import { usePermissions } from '../lib/permissions';
 import { aRamasser, messageLivreur } from '../lib/espaceLivreur';
 import { supabase } from '../lib/supabase';
@@ -33,6 +32,18 @@ export default function LivreurRamassagePage({ orders, setOrders, isLoading }) {
   }, [tous, q]);
   const total = tous.reduce((s, o) => s + (Number(o.price) || 0), 0);
   const prenom = String(currentModerator?.name || livreurLie || '').split(' ')[0];
+
+  // Colis pris en main par le livreur : il passe « Expédié » et rejoint sa Liste des Colis.
+  async function ramasse(o) {
+    setEnvoi(true);
+    const ts = now();
+    recordHistory(o.id, 'expedier', livreurLie, o.status, `Ramassé par ${livreurLie}`);
+    const { error } = await supabase.from('orders').update({ status: 'expedier', date_updated: ts }).eq('id', o.id);
+    setEnvoi(false);
+    if (error) { toast.error('Non enregistré : ' + error.message); return; }
+    setOrders?.(prev => prev.map(x => x.id === o.id ? { ...x, status: 'expedier', dateUpdated: ts } : x));
+    toast.success(`${o.recipient?.name || o.id} : ramassé ✓`);
+  }
 
   async function rendreA(o, autre) {
     setEnvoi(true);
@@ -108,20 +119,10 @@ export default function LivreurRamassagePage({ orders, setOrders, isLoading }) {
                     </p>
                   )}
                   {o.note && <p className="mt-1.5 text-xs text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5 whitespace-pre-wrap">{String(o.note).replace('Note interne: ', '')}</p>}
-                  <div className="grid grid-cols-2 gap-2 mt-3">
-                    {o.recipient?.phone ? (
-                      <a href={`tel:${o.recipient.phone}`} className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">
-                        <Phone size={15} /> Appeler
-                      </a>
-                    ) : <span />}
-                    {(o.recipient?.whatsapp || o.recipient?.phone) ? (
-                      <a href={`https://wa.me/${numeroWaMe(telephoneWhatsApp(o))}?text=${encodeURIComponent(messageLivreur(o))}`}
-                        target="_blank" rel="noreferrer"
-                        className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#25D366] text-white text-sm font-semibold">
-                        <MessageCircle size={15} /> WhatsApp
-                      </a>
-                    ) : <span />}
-                  </div>
+                  <button disabled={envoi} onClick={() => ramasse(o)}
+                    className="mt-3 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm disabled:opacity-50">
+                    <PackageCheck size={17} /> Ramassé
+                  </button>
                   <button onClick={() => setRendre(o)} className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-gray-500 hover:text-gray-700">
                     <Undo2 size={13} /> Hors secteur
                   </button>
