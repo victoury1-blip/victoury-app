@@ -17,6 +17,7 @@ import { risqueColis, dejaTraite } from '../lib/colisDanger';
 import { AFFILIATE_LIST } from '../lib/affiliatePlatforms';
 import { ORDER_TABS, tabPath } from '../data/orderTabs';
 import { estRelance } from './orders/BadgeRelance';
+import { commandesDuLivreur } from '../lib/espaceLivreur';
 
 /* Ordre = fréquence d'usage sur une journée de travail. Les pages ouvertes en
  * permanence (commandes, colis, factures, profit, ramassage, retour) viennent
@@ -38,8 +39,8 @@ const COULEUR_BADGE_ONGLET = {
 
 /* Espace livreur : ses colis à ramasser, sa liste de colis, ses factures. */
 const LIVREUR_ITEMS = [
-  { path: '/livreur/ramassage', label: 'À ramasser', icon: Truck },
-  { path: '/liste-colis', label: 'Liste des Colis', icon: Package },
+  { path: '/livreur/ramassage', label: 'À ramasser', icon: Truck, badge: 'aRamasser' },
+  { path: '/liste-colis', label: 'Liste des Colis', icon: Package, badge: 'expedies' },
   { path: '/factures', label: 'Factures', icon: FileText },
 ];
 
@@ -336,6 +337,13 @@ export default function Sidebar({ orders = [], session }) {
     }).catch(() => {});
     return () => { window.removeEventListener('colis-danger:maj', maj); window.removeEventListener('storage', maj); };
   }, []);
+  // Espace livreur : colis à ramasser / expédiés (chez lui).
+  const compteLivreur = React.useMemo(() => {
+    if (!livreurLie) return { aRamasser: 0, expedies: 0 };
+    const siens = commandesDuLivreur(orders, livreurLie);
+    return { aRamasser: siens.filter(o => o.status === 'att_ramassage').length, expedies: siens.filter(o => o.status === 'expedier').length };
+  }, [orders, livreurLie]);
+
   const colisDanger = React.useMemo(() => {
     let traites = {};
     try { traites = JSON.parse(localStorage.getItem('victoury_colis_danger_traites') || '{}'); } catch { /* vide */ }
@@ -458,7 +466,8 @@ export default function Sidebar({ orders = [], session }) {
           }
 
           const active = isActive(item.path);
-          const itemBadge = item.badge === 'retoursNonRecus' ? retoursNonRecus : item.badge === 'colisDanger' ? colisDanger : 0;
+          const itemBadge = item.badge === 'retoursNonRecus' ? retoursNonRecus : item.badge === 'colisDanger' ? colisDanger
+            : item.badge === 'aRamasser' ? compteLivreur.aRamasser : item.badge === 'expedies' ? compteLivreur.expedies : 0;
           return (
             <a
               key={item.path}
