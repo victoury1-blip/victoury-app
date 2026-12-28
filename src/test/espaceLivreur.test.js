@@ -26,3 +26,14 @@ describe('facture livreur', () => {
     expect(estFacturable({ status: 'livre', trackingNumber: 'VI01899' })).toBe(true);
   });
 });
+
+import { messageLivreur } from '../lib/espaceLivreur';
+describe('message WhatsApp livreur', () => {
+  it('reprend nom, articles et prix', () => {
+    const m = messageLivreur({ price: 450, recipient: { name: 'Hind' }, products: [{ name: 'Ensemble Sport Noir', size: 'XL' }, { name: 'Ensemble Sport Marron', size: 'XL' }] });
+    expect(m).toContain('سلام Hind');
+    expect(m).toContain('Ensemble Sport Noir (XL)');
+    expect(m).toContain('و 🛍️ Ensemble Sport Marron (XL)');
+    expect(m).toContain('450 درهم');
+  });
+});

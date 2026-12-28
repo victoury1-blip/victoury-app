@@ -1,5 +1,7 @@
 import { recupererLivreurOzon } from '../lib/ozonLivreur';
 import { telephoneWhatsApp, numeroWaMe } from '../lib/telephoneWhatsApp';
+import { usePermissions } from '../lib/permissions';
+import { messageLivreur } from '../lib/espaceLivreur';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import useDebounce from '../hooks/useDebounce';
 import { supabase } from '../lib/supabase';
@@ -512,6 +514,7 @@ const isCasa = (city) => {
 const CLE_VUE = 'victoury_vue_liste_colis';
 
 export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteOrder, fetchDeletedOrders, restoreOrder, purgeOrder }) {
+  const { livreurLie } = usePermissions();
   const [tab] = useState('colis');
   /* Vue mémorisée (filtres, page, recherche, défilement) : quand le téléphone
      ferme l'application en arrière-plan (WhatsApp ouvert, mémoire pleine),
@@ -1388,6 +1391,14 @@ export default function ListeColisPage({ orders, setOrders, isLoading, onDeleteO
                     <div className="text-sm text-gray-500 mt-0.5 break-words">{o.recipient.address}</div>
                     <div className="text-sm font-bold text-gray-800">{o.recipient.city}</div>
                     <PhoneChip phone={o.recipient?.phone} whatsapp={telephoneWhatsApp(o)} allOrders={orders} />
+                    {/* Espace livreur : message prêt pour fixer la livraison avec la cliente. */}
+                    {livreurLie && (o.recipient?.whatsapp || o.recipient?.phone) && (
+                      <a href={`https://wa.me/${numeroWaMe(telephoneWhatsApp(o))}?text=${encodeURIComponent(messageLivreur(o))}`}
+                        target="_blank" rel="noreferrer"
+                        className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold">
+                        💬 WhatsApp
+                      </a>
+                    )}
                     {/* Le camion identifie une livraison OZON. Un livreur PERSONNEL
                         (ex. Mohamed Afkyr) n'a rien à voir avec Ozon : icône personne. */}
                     {delivery !== '—' && (

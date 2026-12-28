@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Phone, MapPin, Search, PackageCheck, Undo2, Truck, Wallet, X, MessageCircle } from 'lucide-react';
 import { telephoneWhatsApp, numeroWaMe } from '../lib/telephoneWhatsApp';
 import { usePermissions } from '../lib/permissions';
-import { aRamasser } from '../lib/espaceLivreur';
+import { aRamasser, messageLivreur } from '../lib/espaceLivreur';
 import { supabase } from '../lib/supabase';
 import { now } from '../lib/dateUtils';
 import { recordHistory } from '../lib/orderHistory';
@@ -16,16 +16,6 @@ export const AUTRES_LIVREURS = ['Ozon Express', 'KARIM'];
 /* Espace livreur : les colis prêts (« En attente ramassage ») qui lui sont
    attribués. Un colis hors de son secteur peut être rendu : il repart en
    « Confirmé » chez l'administration, avec le livreur choisi et une note. */
-/** Message WhatsApp du livreur à la cliente avant la livraison. */
-export function messageLivreur(o) {
-  const prods = o.products?.length ? o.products : (o.product?.name ? [o.product] : []);
-  const articles = prods.map(p => `${p.name}${p.size ? ` (${p.size})` : ''}${p.qty > 1 ? ` ×${p.qty}` : ''}`).join(' و ');
-  return `سلام ${o.recipient?.name || ''}\n`
-    + `معاك الليفرور ديال فيكتوري، كنتواصل معاك باش نجيب ليك الكوموند ديالك\n`
-    + `${articles}${articles ? ' — ' : ''}${fmt(o.price)} درهم\n`
-    + `خلي ليا عفاك اللوكاسيون ديالك، وأشمن وقت نجيب ليك الكوموند 🙏`;
-}
-
 export default function LivreurRamassagePage({ orders, setOrders, isLoading }) {
   const { livreurLie, currentModerator } = usePermissions();
   const toast = useToast();
