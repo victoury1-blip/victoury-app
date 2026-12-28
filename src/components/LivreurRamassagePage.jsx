@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Phone, MapPin, Search, PackageCheck, Undo2, Truck, Wallet, X } from 'lucide-react';
+import { Phone, MapPin, Search, PackageCheck, Undo2, Truck, Wallet, X, MessageCircle } from 'lucide-react';
+import { telephoneWhatsApp, numeroWaMe } from '../lib/telephoneWhatsApp';
 import { usePermissions } from '../lib/permissions';
 import { aRamasser } from '../lib/espaceLivreur';
 import { supabase } from '../lib/supabase';
@@ -15,6 +16,16 @@ export const AUTRES_LIVREURS = ['Ozon Express', 'KARIM'];
 /* Espace livreur : les colis prêts (« En attente ramassage ») qui lui sont
    attribués. Un colis hors de son secteur peut être rendu : il repart en
    « Confirmé » chez l'administration, avec le livreur choisi et une note. */
+/** Message WhatsApp du livreur à la cliente avant la livraison. */
+export function messageLivreur(o) {
+  const prods = o.products?.length ? o.products : (o.product?.name ? [o.product] : []);
+  const articles = prods.map(p => `${p.name}${p.size ? ` (${p.size})` : ''}${p.qty > 1 ? ` ×${p.qty}` : ''}`).join(' و ');
+  return `سلام ${o.recipient?.name || ''}\n`
+    + `معاك الليفرور ديال فيكتوري، كنتواصل معاك باش نجيب ليك الكوموند ديالك\n`
+    + `${articles}${articles ? ' — ' : ''}${fmt(o.price)} درهم\n`
+    + `خلي ليا عفاك اللوكاسيون ديالك، وأشمن وقت نجيب ليك الكوموند 🙏`;
+}
+
 export default function LivreurRamassagePage({ orders, setOrders, isLoading }) {
   const { livreurLie, currentModerator } = usePermissions();
   const toast = useToast();
@@ -113,10 +124,17 @@ export default function LivreurRamassagePage({ orders, setOrders, isLoading }) {
                         <Phone size={15} /> Appeler
                       </a>
                     ) : <span />}
-                    <button onClick={() => setRendre(o)} className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-sm font-semibold">
-                      <Undo2 size={15} /> Hors secteur
-                    </button>
+                    {(o.recipient?.whatsapp || o.recipient?.phone) ? (
+                      <a href={`https://wa.me/${numeroWaMe(telephoneWhatsApp(o))}?text=${encodeURIComponent(messageLivreur(o))}`}
+                        target="_blank" rel="noreferrer"
+                        className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#25D366] text-white text-sm font-semibold">
+                        <MessageCircle size={15} /> WhatsApp
+                      </a>
+                    ) : <span />}
                   </div>
+                  <button onClick={() => setRendre(o)} className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-gray-500 hover:text-gray-700">
+                    <Undo2 size={13} /> Hors secteur
+                  </button>
                 </div>
               );
             })}
