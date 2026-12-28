@@ -157,7 +157,7 @@ function EspaceLivreur({ orders, setOrdersWithSync, isLoading, children }) {
   if (!livreurLie) return livreurCharge ? children : null;
   return (
     <Routes>
-      <Route path="/livreur/ramassage" element={<LivreurRamassagePage orders={siennes} isLoading={isLoading} />} />
+      <Route path="/livreur/ramassage" element={<LivreurRamassagePage orders={siennes} setOrders={setOrdersWithSync} isLoading={isLoading} />} />
       <Route path="/liste-colis" element={<ListeColisPage orders={siennes} setOrders={setOrdersWithSync} isLoading={isLoading} onDeleteOrder={() => {}} />} />
       <Route path="/factures" element={<FacturesPage orders={siennes} livreurLie={livreurLie} />} />
       <Route path="*" element={<Navigate to="/livreur/ramassage" replace />} />
