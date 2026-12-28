@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { vi } from 'vitest';
+vi.mock('../lib/supabase', () => ({ supabase: {} }));
+vi.mock('../lib/cloudSettings', () => ({ cloudGet: vi.fn(), cloudSet: vi.fn() }));
 import { commandesDuLivreur, aRamasser } from '../lib/espaceLivreur';
 
 describe('espace livreur', () => {
@@ -12,5 +15,14 @@ describe('espace livreur', () => {
     expect(commandesDuLivreur(orders, 'Younes').map(o => o.id)).toEqual(['1', '3']);
     expect(aRamasser(orders, 'Younes').map(o => o.id)).toEqual(['1']);
     expect(commandesDuLivreur(orders, '')).toEqual([]);
+  });
+});
+
+import { estFacturable } from '../data/factures';
+describe('facture livreur', () => {
+  it("n'inclut pas une commande annulée avant expédition", () => {
+    expect(estFacturable({ status: 'annule', trackingNumber: 'VI01900' })).toBe(false);
+    expect(estFacturable({ status: 'annule', trackingNumber: 'VI01900', validated: true })).toBe(true);
+    expect(estFacturable({ status: 'livre', trackingNumber: 'VI01899' })).toBe(true);
   });
 });

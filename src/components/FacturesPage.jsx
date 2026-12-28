@@ -2,7 +2,7 @@ import { memeLivreur } from '../lib/espaceLivreur';
 import React, { useState, useMemo, useEffect } from 'react';
 import { findCityRow, feeFromRow } from '../lib/cityMatch';
 import { Plus, Printer, X, Eye, ArrowLeft, Trash2, RefreshCw, Folder, FolderOpen, ChevronDown, ChevronRight } from 'lucide-react';
-import { loadFactures, saveFactures, loadFacturesRemote, supprimerFacture, fusionnerFactures, lireSupprimees, nextRef, ELIGIBLE_STATUSES, statusLabel, dedupeFactures, facturesParCommande, aRefacturer, ignorerRefacture, chargerIgnoresRefacture } from '../data/factures';
+import { loadFactures, saveFactures, loadFacturesRemote, supprimerFacture, fusionnerFactures, lireSupprimees, nextRef, ELIGIBLE_STATUSES, estFacturable, statusLabel, dedupeFactures, facturesParCommande, aRefacturer, ignorerRefacture, chargerIgnoresRefacture } from '../data/factures';
 import { supabase } from '../lib/supabase';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import { fmtDate } from '../lib/dateUtils';
@@ -543,7 +543,7 @@ function NewFactureModal({ orders, onClose, onCreated }) {
   const [ignoreTick, setIgnoreTick] = useState(0);
   useEffect(() => { chargerIgnoresRefacture().then(() => setIgnoreTick(t => t + 1)); }, []);
   const eligible = useMemo(() => orders.filter(o =>
-    ELIGIBLE_STATUSES.includes(o.status) && (o.validated || o.trackingNumber)
+    estFacturable(o)
     && (!parCommande.has(o.id) || aRefacturer(o, parCommande.get(o.id)))
     && (livreur ? normName(o.recipient?.delivery) === normName(livreur) : true)
   // eslint-disable-next-line react-hooks/exhaustive-deps

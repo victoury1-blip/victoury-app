@@ -133,6 +133,14 @@ export async function nextRef() {
 
 export const ELIGIBLE_STATUSES = ['livre', 'refuse', 'annule', 'change'];
 
+/* Commande à mettre en facture livreur : statut final ET colis réellement
+ * parti. Toute commande reçoit un code VI… à son arrivée, donc le code seul
+ * ne prouve rien : une commande annulée depuis « À Confirmer » (jamais
+ * expédiée) n'a pas été validée et ne doit pas apparaître. */
+export const estFacturable = (o) =>
+  ELIGIBLE_STATUSES.includes(o?.status)
+  && (o.status === 'annule' ? !!(o.validated || o.ozoneTracking) : !!(o.validated || o.trackingNumber));
+
 export function statusLabel(s) {
   return { livre: 'Livré', refuse: 'Refusé', annule: 'Annulé', change: 'Échangé' }[s] || s;
 }
