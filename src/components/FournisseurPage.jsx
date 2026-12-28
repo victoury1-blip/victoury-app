@@ -805,7 +805,7 @@ export default function FournisseurPage() {
                   {/* État du règlement, visible sans ouvrir la facture. */}
                   <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold border whitespace-nowrap ${
                     solde ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : fPaye > 0 ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : fPaye > 0 ? 'bg-red-600 text-white border-red-600'
                                       : 'bg-red-50 text-red-600 border-red-200'
                   }`}>
                     {solde ? 'Soldée' : fPaye > 0 ? `Reste ${fDu.toLocaleString('fr-FR')} DH` : 'Non payée'}
