@@ -2,6 +2,7 @@ import { cloudSet } from './cloudSettings';
 import { ozonFetch } from './ozonApi';
 import { normalizePhone, samePhone } from './phoneUtils';
 import { ozonDpPayload } from './ozonDp';
+import { nettoyerCommentaire } from './ozonEtape';
 
 /* Récupère le livreur Ozon (nom + téléphone) d'une commande, SANS ouvrir la
  * fenêtre « Livraison » 🚚 — même logique que DeliveryStatusModal :
@@ -25,9 +26,14 @@ export function telephoneDansTexte(c) {
 }
 
 export function nettoyerTexteOzon(v) {
-  return String(v || '')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
-    .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  // Même nettoyage que l'affichage (double échappement « &amp;lt; », &nbsp;…),
+  // puis les espaces / tirets Unicode (insécables, ‑ –) deviennent normaux :
+  // sinon « +212 694‑248425 » n'était pas reconnu comme un numéro.
+  return nettoyerCommentaire(v)
+    .replace(/&#160;|&#xa0;/gi, ' ')
+    .replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g, ' ')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/\s+/g, ' ').trim();
 }
 
 export function livreurDepuisHistorique(histList) {

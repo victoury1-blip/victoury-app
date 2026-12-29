@@ -37,3 +37,18 @@ describe('message WhatsApp livreur', () => {
     expect(m).toContain('450 درهم');
   });
 });
+
+import { livreurDepuisHistorique } from '../lib/ozonLivreur';
+describe('téléphone livreur Ozon', () => {
+  it('lit le numéro même avec &nbsp;, espaces insécables ou balises échappées', () => {
+    for (const c of [
+      'Livreur: Mohamed benzakaria | Livreur: Mohamed benzakaria Téléphone: +212&nbsp;694-248425',
+      'Livreur: Mohamed benzakaria Téléphone: +212\u00a0694\u2011248425',
+      'Livreur: Mohamed benzakaria &amp;lt;b&amp;gt;Téléphone&amp;lt;/b&amp;gt;: +212 694-248425',
+    ]) {
+      const r = livreurDepuisHistorique([{ COMMENT: c }]);
+      expect(r.phone).toBe('0694248425');
+      expect(r.name).toBe('Mohamed benzakaria');
+    }
+  });
+});
