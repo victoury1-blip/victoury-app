@@ -82,7 +82,7 @@ function buildLabelHTML(order, config) {
       </div>
       <div style="font-weight:900;font-size:28px;white-space:nowrap">Prix: ${Number(order.price || 0).toLocaleString('fr-MA')}</div>
     </div>
-    <div style="border-top:1px solid #000;padding:6px 12px;text-align:center;font-size:11px;color:#555;font-style:italic;line-height:1.4">
+    <div style="border-top:1px solid #000;padding:6px 12px;text-align:center;font-size:11px;font-weight:700;font-style:italic;line-height:1.4;background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact">
       Merci pour votre confiance ! Nous sommes ravis de vous compter parmi nos clients.
     </div>
   </div>`;
