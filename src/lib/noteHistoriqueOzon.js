@@ -4,9 +4,13 @@ export const RE_NOTE_HISTO = /Livr[ée]\s*:\s*\d+\s*[·.|-]?\s*Retourn[ée]\s*:\
 
 export const ligneHistorique = (livres, retournes) => `Livré : ${Number(livres) || 0} · Retourné : ${Number(retournes) || 0}`;
 
-/** Commande confirmée dont la note n'a pas encore l'historique. */
+import { A_CONFIRMER_STATUSES } from '../data/colisPipeline';
+
+const STATUTS = new Set(['confirme', ...A_CONFIRMER_STATUSES]);
+
+/** Commande à confirmer / confirmée dont la note n'a pas encore l'historique. */
 export const aCompleter = (o) =>
-  o?.status === 'confirme' && !o.is_deleted
+  STATUTS.has(o?.status) && !o.is_deleted
   && String(o.recipient?.phone || '').replace(/\D/g, '').length >= 9
   && !RE_NOTE_HISTO.test(String(o.note || ''));
 

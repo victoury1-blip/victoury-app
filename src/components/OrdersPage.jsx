@@ -376,8 +376,8 @@ function promoCommande(order) {
 export default function OrdersPage({ activeTab, setActiveTab, externalOrders, setExternalOrders, isLoading, onDeleteOrder, currentUser, unreserveDeletedIds }) {
   const { statuses } = useStatuses();
   const orders = externalOrders;
-  // Confirmé : historique Ozon du client (Livré · Retourné) ajouté tout seul à la note.
-  useNoteHistoriqueOzon(externalOrders, setExternalOrders, activeTab === 'confirme');
+  // À confirmer / Relance / Confirmé : historique Ozon du client (Livré · Retourné) ajouté tout seul à la note.
+  useNoteHistoriqueOzon(externalOrders, setExternalOrders, ['confirme', 'a_confirmer', 'relance'].includes(activeTab));
   function setOrders(updater) {
     setExternalOrders(updater);
   }
