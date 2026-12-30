@@ -17,10 +17,10 @@ function BadgeHistorique({ texte }) {
   const { niveau, taux } = niveauClientOzon(l, r);
   const [cls, ico] = STYLE_HISTO[niveau];
   return (
-    <p className={`inline-flex items-center gap-1.5 text-xs font-bold border-l-4 rounded px-2 py-1 ${cls}`}>
-      <span>{ico}</span>
+    <p className={`inline-flex items-center gap-1 text-[10px] leading-tight font-bold border-l-2 rounded px-1.5 py-0.5 whitespace-nowrap ${cls}`}>
+      <span className="text-[9px]">{ico}</span>
       {niveau === 'nouveau' ? <span>Nouveau client</span> : (
-        <span>Livré : {l} · Retourné : {r}{taux != null && <span className="font-semibold opacity-80"> · {taux} %</span>}</span>
+        <span>Livré : {l} · Retourné : {r}{taux != null && <span className="font-medium opacity-75"> · {taux}%</span>}</span>
       )}
     </p>
   );
