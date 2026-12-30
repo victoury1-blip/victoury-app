@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import useNoteHistoriqueOzon from '../hooks/useNoteHistoriqueOzon';
 import { telephoneWhatsApp, numeroWaMe } from '../lib/telephoneWhatsApp';
 import { isAffiliateSource, platformOfSource, platformOf } from '../lib/affiliatePlatforms';
 import useDebounce from '../hooks/useDebounce';
@@ -375,6 +376,8 @@ function promoCommande(order) {
 export default function OrdersPage({ activeTab, setActiveTab, externalOrders, setExternalOrders, isLoading, onDeleteOrder, currentUser, unreserveDeletedIds }) {
   const { statuses } = useStatuses();
   const orders = externalOrders;
+  // Confirmé : historique Ozon du client (Livré · Retourné) ajouté tout seul à la note.
+  useNoteHistoriqueOzon(externalOrders, setExternalOrders, activeTab === 'confirme');
   function setOrders(updater) {
     setExternalOrders(updater);
   }
