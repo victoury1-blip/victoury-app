@@ -7,6 +7,18 @@
 // (Fichier préfixé « _ » : importable mais non exposé comme route.)
 
 /** Retourne l'utilisateur Supabase du jeton porté par la requête, ou null. */
+/** Livreur actif (table comptes_livreurs, lisible pour sa propre ligne) ? */
+async function estCompteLivreur(SUPA_URL, ANON, token, email) {
+  if (!email) return false;
+  try {
+    const url = `${SUPA_URL.replace(/\/$/, '')}/rest/v1/comptes_livreurs?select=actif&email=eq.${encodeURIComponent(String(email).toLowerCase())}`;
+    const r = await fetch(url, { headers: { apikey: ANON, Authorization: `Bearer ${token}` } });
+    if (!r.ok) return false;
+    const rows = await r.json();
+    return Array.isArray(rows) && rows.some(x => x && x.actif !== false);
+  } catch { return false; }
+}
+
 export async function getUser(req) {
   try {
     const auth = req.headers['authorization'] || req.headers['Authorization'] || '';
@@ -29,7 +41,10 @@ export async function getUser(req) {
       clearTimeout(t);
       if (!r.ok) return null;
       const u = await r.json();
-      return u && u.id ? u : null;
+      if (!u || !u.id) return null;
+      // Compte LIVREUR (espace livreur de l'app) : aucun accès aux endpoints boutique.
+      if (await estCompteLivreur(SUPA_URL, ANON, token, u.email)) return null;
+      return u;
     } catch { clearTimeout(t); return null; }
   } catch { return null; }
 }

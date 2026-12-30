@@ -30,9 +30,26 @@ export async function getUser(req) {
       clearTimeout(t);
       if (!r.ok) return null;
       const u = await r.json();
-      return u && u.id ? u : null;
+      if (!u || !u.id) return null;
+      // Un compte LIVREUR (espace livreur) n'a droit à aucun endpoint serveur :
+      // sinon il pourrait piloter Ozon, l'IA, etc. avec son propre jeton.
+      if (await estCompteLivreur(SUPA_URL, ANON, token, u.email)) return null;
+      return u;
     } catch { clearTimeout(t); return null; }
   } catch { return null; }
+}
+
+/** Le compte est-il un livreur actif (table comptes_livreurs) ? La RLS laisse
+    chacun lire sa propre ligne : on interroge avec le jeton de l'appelant. */
+async function estCompteLivreur(SUPA_URL, ANON, token, email) {
+  if (!email) return false;
+  try {
+    const url = `${SUPA_URL.replace(/\/$/, '')}/rest/v1/comptes_livreurs?select=actif&email=eq.${encodeURIComponent(String(email).toLowerCase())}`;
+    const r = await fetch(url, { headers: { apikey: ANON, Authorization: `Bearer ${token}` } });
+    if (!r.ok) return false; // table absente : aucun livreur
+    const rows = await r.json();
+    return Array.isArray(rows) && rows.some(x => x && x.actif !== false);
+  } catch { return false; }
 }
 
 async function verifyToken(req) {
