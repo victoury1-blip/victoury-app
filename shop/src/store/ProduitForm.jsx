@@ -483,33 +483,46 @@ export default function ProduitForm() {
         <div className="border-t border-gray-100 pt-5">
           <label className={label}>Photos</label>
           <div className="space-y-3">
-            {images.map((img, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <div className="w-14 h-14 bg-sand shrink-0">
-                  {img.url && <img src={img.url} alt="" className="w-full h-full object-cover" />}
+            {images.map((img, i) => {
+              const reelle = estReelle(img.alt);
+              return (
+              <div key={i} className={`border rounded-xl p-3 ${reelle ? 'border-amber-300 bg-amber-50/40' : 'border-gray-200'}`}>
+                <div className="flex items-center gap-3">
+                  <a href={img.url || undefined} target="_blank" rel="noreferrer"
+                    className="relative w-16 h-16 bg-sand shrink-0 rounded-lg overflow-hidden" title="Voir la photo en grand">
+                    {img.url && <img src={img.url} alt="" className="w-full h-full object-cover" />}
+                    {reelle && <span className="absolute bottom-0 inset-x-0 bg-amber-500 text-white text-[9px] font-bold text-center leading-4">📸 RÉELLE</span>}
+                  </a>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-gray-700">Photo {i + 1}{i === 0 ? ' · principale' : ''}</p>
+                    <input value={img.url} onChange={e => majImage(i, e.target.value)} placeholder="URL de la photo"
+                      className={`${champ} w-full mt-1 !py-1.5 text-xs`} />
+                  </div>
+                  <button type="button" onClick={() => retirerImage(i)} aria-label="Supprimer la photo"
+                    className="self-start text-gray-300 hover:text-red-500 shrink-0 p-1"><Trash2 size={16} /></button>
                 </div>
-                <input value={img.url} onChange={e => majImage(i, e.target.value)} placeholder="URL de la photo" className={`${champ} flex-1`} />
-                <label className="px-3 py-2.5 border border-gray-200 text-xs cursor-pointer flex items-center gap-1.5 shrink-0">
-                  <Upload size={13} /> Choisir
-                  <input type="file" accept="image/*" hidden onChange={e => surFichier(i, e.target.files?.[0])} />
-                </label>
-                {/* Réutiliser une photo déjà déposée (une autre couleur du
-                    même modèle, par exemple) sans avoir à la re-télécharger
-                    depuis l'ordinateur puis la re-déposer en double. */}
-                <button type="button" onClick={() => setBibliotheque(i)}
-                  className="px-3 py-2.5 border border-gray-200 text-xs flex items-center gap-1.5 shrink-0 hover:bg-gray-50">
-                  <ImageIcon size={13} /> Médiathèque
-                </button>
-                <label title="Photo réelle (prise en vrai) : la boutique affiche une flèche « voir la photo réelle »"
-                  className={`px-2.5 py-2.5 border text-xs flex items-center gap-1 shrink-0 cursor-pointer select-none ${
-                    estReelle(img.alt) ? 'border-amber-400 bg-amber-50 text-amber-700' : 'border-gray-200 text-gray-500'}`}>
-                  <input type="checkbox" className="accent-amber-500" checked={estReelle(img.alt)}
-                    onChange={e => setImages(im => im.map((x, j) => (j === i ? { ...x, alt: avecMarque(x.alt, e.target.checked) } : x)))} />
-                  📸 Réelle
-                </label>
-                <button type="button" onClick={() => retirerImage(i)} className="text-gray-300 hover:text-red-500 shrink-0"><Trash2 size={16} /></button>
+                <div className="grid grid-cols-3 gap-2 mt-3">
+                  <label className="py-2 border border-gray-200 rounded-lg text-xs cursor-pointer flex items-center justify-center gap-1.5 bg-white hover:bg-gray-50">
+                    <Upload size={13} /> Choisir
+                    <input type="file" accept="image/*" hidden onChange={e => surFichier(i, e.target.files?.[0])} />
+                  </label>
+                  {/* Réutiliser une photo déjà déposée (une autre couleur du
+                      même modèle, par exemple) sans la re-déposer en double. */}
+                  <button type="button" onClick={() => setBibliotheque(i)}
+                    className="py-2 border border-gray-200 rounded-lg text-xs flex items-center justify-center gap-1.5 bg-white hover:bg-gray-50">
+                    <ImageIcon size={13} /> Médiathèque
+                  </button>
+                  {/* Photo réelle (prise en vrai) : la boutique affiche « voir la photo réelle ». */}
+                  <button type="button" aria-pressed={reelle}
+                    onClick={() => setImages(im => im.map((x, j) => (j === i ? { ...x, alt: avecMarque(x.alt, !reelle) } : x)))}
+                    className={`py-2 border rounded-lg text-xs font-semibold flex items-center justify-center gap-1 ${
+                      reelle ? 'border-amber-500 bg-amber-500 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+                    📸 {reelle ? 'Réelle ✓' : 'Réelle ?'}
+                  </button>
+                </div>
               </div>
-            ))}
+              );
+            })}
           </div>
           <button type="button" onClick={ajouterImage} className="mt-2 flex items-center gap-1.5 text-xs text-gray-500">
             <Plus size={13} /> Ajouter une photo
