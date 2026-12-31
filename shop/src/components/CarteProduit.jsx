@@ -54,13 +54,14 @@ function CarteProduit({ produit, remises, categorie, compact, prioritaire }) {
             {t('meilleureVente')}
           </span>
         )}
-        {promo && (
+        {/* Pourcentage de remise retiré (demande boutique) : seul « Nouveau » reste. */}
+        {promo && estNouveau(produit) && (
           <span className={`absolute bg-red-600 text-white font-semibold rounded-full
                             ${compact ? 'left-1.5 text-[9px] px-1.5 py-0.5' : 'left-3 text-xs px-2.5 py-1'}
                             ${produit.is_bestseller ? (compact ? 'top-6' : 'top-10') : (compact ? 'top-1.5' : 'top-3')}`}>
             {/* Produit ajouté il y a moins de 30 jours : « Nouveau » plutôt
                 qu'un pourcentage de remise. */}
-            {estNouveau(produit) ? t('nouveauBadge') : `−${Math.round((1 - produit.price / produit.compare_at) * 100)}%`}
+            {t('nouveauBadge')}
           </span>
         )}
         {/* Tampon façon "SOLD OUT" — un peu plus voyant qu'un simple badge
