@@ -102,11 +102,16 @@ export async function openLabelPage(orders) {
   container.style.cssText = 'position:fixed;left:-9999px;top:0;z-index:-1;';
   document.body.appendChild(container);
 
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&display=swap';
-  document.head.appendChild(link);
-  await new Promise(r => setTimeout(r, 500));
+  const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&display=swap';
+  let link = document.querySelector(`link[href="${FONT_HREF}"]`);
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = FONT_HREF;
+    document.head.appendChild(link);
+    await new Promise(r => setTimeout(r, 500));
+  }
+  try { await Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 1500))]); } catch { /* */ }
 
   const labelEls = [];
   for (const order of orders) {
@@ -134,9 +139,30 @@ export async function openLabelPage(orders) {
   }
 
   document.body.removeChild(container);
-  link.remove();
 
   const now = new Date();
   const ts = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  pdf.save(`etiquettes_commandes_${ts}.pdf`);
+  // Impression DIRECTE : le PDF est chargé dans un cadre invisible et la
+  // fenêtre « Imprimer » s'ouvre, sans téléchargement ni clic en plus.
+  // En cas d'échec (navigateur qui refuse), repli sur le téléchargement.
+  if (!imprimerPdf(pdf)) pdf.save(`etiquettes_commandes_${ts}.pdf`);
+}
+
+function imprimerPdf(pdf) {
+  try {
+    const url = URL.createObjectURL(pdf.output('blob'));
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    frame.src = url;
+    frame.onload = () => {
+      setTimeout(() => {
+        try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+        catch { window.open(url, '_blank'); }
+      }, 300);
+      // Nettoyage bien après la fermeture de la fenêtre d'impression.
+      setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 10 * 60 * 1000);
+    };
+    document.body.appendChild(frame);
+    return true;
+  } catch { return false; }
 }
