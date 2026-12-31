@@ -90,3 +90,15 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; }
   /* Le nom de la marque : capitales très espacées, comme sur le logo. */
   .wordmark { @apply font-display font-normal tracking-[0.22em] uppercase; }
 }
+
+/* Message « Bonne année » : arrive par le côté. */
+@keyframes voeux-entree {
+  from { opacity: 0; transform: translateX(-24px) scale(.96); }
+  to   { opacity: 1; transform: none; }
+}
+.animate-voeux { animation: voeux-entree .5s cubic-bezier(.2,.8,.2,1) both; }
+[dir="rtl"].animate-voeux { animation-name: voeux-entree-rtl; }
+@keyframes voeux-entree-rtl {
+  from { opacity: 0; transform: translateX(24px) scale(.96); }
+  to   { opacity: 1; transform: none; }
+}

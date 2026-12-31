@@ -9,6 +9,7 @@ import TiroirPanier from './components/TiroirPanier';
 import WhatsAppBulle from './components/WhatsAppBulle';
 import BulleCustom from './components/BulleCustom';
 import ExitIntentModal from './components/ExitIntentModal';
+import VoeuxNouvelAn from './components/VoeuxNouvelAn';
 import ErrorBoundary from './components/ErrorBoundary';
 import { page } from './lib/chargementPage';
 import { REGLAGES_DEFAUT, PIXEL_DEFAUT, THEME_DEFAUT, CLARITY_DEFAUT, TIKTOK_DEFAUT, GA4_DEFAUT } from './lib/catalogDefaults';
@@ -474,6 +475,7 @@ function Vitrine() {
       )}
       <WhatsAppBulle numero={reglages.theme?.footer?.contacts?.whatsapp} icone={reglages.theme?.footer?.contacts?.whatsappIcone} />
       <BulleCustom icone={reglages.theme?.bulleCustom?.icone} lien={reglages.theme?.bulleCustom?.lien} />
+      <VoeuxNouvelAn />
       <ExitIntentModal ouvert={exitIntentOuvert} onFermer={() => setExitIntentOuvert(false)}
         numero={reglages.theme?.footer?.contacts?.whatsapp} />
     </div>
