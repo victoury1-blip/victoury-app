@@ -7,6 +7,7 @@ import { loadFactures } from '../data/factures';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import { groupeProduit, libelleGroupe } from '../lib/groupeProduit';
 import DepensesModal from './profit/DepensesModal';
+import { trouverProduitStock } from '../lib/matchProduitStock';
 
 function fmt(n) { return Number(n || 0).toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -364,15 +365,8 @@ export default function ProfitPage({ orders = [], setOrders }) {
       // Prix manuel saisi = priorité (override) — permet de corriger/compléter.
       const cle = cleCout(colis.orderId, idx);
       if (manualCost[cle] != null) { cost += manualCost[cle] * (p.qty || 1); continue; }
-      const pnWords = pn.split(/\s+/).filter(w => w.length > 2);
-      const sp = stockProducts.find(s => (s.name || '').trim().toLowerCase() === pn)
-        || stockProducts.find(s => pn.includes((s.name || '').trim().toLowerCase()) || (s.name || '').trim().toLowerCase().includes(pn))
-        || stockProducts.find(s => {
-          const sn = (s.name || '').trim().toLowerCase();
-          const snWords = sn.split(/\s+/).filter(w => w.length > 2);
-          const common = pnWords.filter(w => snWords.some(sw => sw.includes(w) || w.includes(sw)));
-          return common.length >= 2;
-        });
+      // Même couleur et même modèle exigés (voir lib/matchProduitStock).
+      const sp = trouverProduitStock(pn, stockProducts);
       if (sp) {
         const unitCost = parseFloat(sp.prixAchat || sp.purchasePrice || 0);
         if (unitCost) cost += unitCost * (p.qty || 1);
@@ -397,14 +391,8 @@ export default function ProfitPage({ orders = [], setOrders }) {
       if (!p?.name) continue;
       const pn = (p.name || '').trim().toLowerCase();
       const cle = cleCout(colis.orderId, idx);
-      const pnWords = pn.split(/\s+/).filter(w => w.length > 2);
-      const sp = stockProducts.find(s => (s.name || '').trim().toLowerCase() === pn)
-        || stockProducts.find(s => pn.includes((s.name || '').trim().toLowerCase()) || (s.name || '').trim().toLowerCase().includes(pn))
-        || stockProducts.find(s => {
-          const sn = (s.name || '').trim().toLowerCase();
-          const snWords = sn.split(/\s+/).filter(w => w.length > 2);
-          return pnWords.filter(w => snWords.some(sw => sw.includes(w) || w.includes(sw))).length >= 2;
-        });
+      // Même couleur et même modèle exigés (voir lib/matchProduitStock).
+      const sp = trouverProduitStock(pn, stockProducts);
       const isManual = manualCost[cle] != null;
       const unitCost = isManual ? manualCost[cle] : (sp ? (parseFloat(sp.prixAchat || sp.purchasePrice || 0) || 0) : 0);
       const qty = p.qty || 1;
