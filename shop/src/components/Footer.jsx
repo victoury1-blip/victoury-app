@@ -65,7 +65,9 @@ export default function Footer({ theme, collections, pret }) {
   );
 
   return (
-    <footer className="mt-10 border-t border-gray-100" style={{ background: f.couleurFond, color: f.couleurTexte }}>
+    // data-cache-whatsapp : la bulle WhatsApp se retire dès que le pied de page
+    // arrive à l'écran (elle couvrait le copyright et les moyens de paiement).
+    <footer data-cache-whatsapp className="mt-10 border-t border-gray-100" style={{ background: f.couleurFond, color: f.couleurTexte }}>
       <div className="max-w-7xl mx-auto px-6 sm:px-8 py-12 grid grid-cols-2 gap-8 sm:gap-14 sm:grid-cols-3">
         <div className="col-span-2 sm:col-span-1 text-center flex flex-col items-center">
           {/* Le même logo qu'en haut de page — un texte "VICTOURY" générique
@@ -105,7 +107,10 @@ export default function Footer({ theme, collections, pret }) {
               <h3 className="text-base uppercase tracking-widest opacity-60 mb-3.5 font-medium">{t('contact')}</h3>
               {rangeeIcones(contactsDirects)}
               {c.email && (
-                <a href={`mailto:${c.email}`} className="block mt-3 text-sm opacity-80 hover:opacity-100 break-all">{c.email}</a>
+                <a href={`mailto:${c.email}`} dir="ltr" className="block mt-3 text-sm opacity-80 hover:opacity-100 break-normal">
+                  {/* Coupure propre avant « @ » si la colonne est étroite (et jamais au milieu du domaine). */}
+                  {String(c.email).split('@')[0]}<wbr />{c.email.includes('@') ? '@' + String(c.email).split('@').slice(1).join('@') : ''}
+                </a>
               )}
             </div>
           </div>
@@ -145,7 +150,7 @@ export default function Footer({ theme, collections, pret }) {
       <div className="border-t border-gray-200">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm opacity-50 text-center sm:text-left">
-            © {new Date().getFullYear()} <strong className="font-semibold">VICTOURY</strong> — Tous droits réservés.
+            © {new Date().getFullYear()} <strong className="font-semibold">VICTOURY</strong> — {lang === 'ar' ? 'جميع الحقوق محفوظة' : 'Tous droits réservés.'}
           </p>
           {/* Repères reconnaissables (silhouette Mastercard, "P" PayPal, VISA
               en italique) plutôt qu'une reproduction exacte des logos déposés
