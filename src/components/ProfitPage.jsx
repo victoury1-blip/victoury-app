@@ -247,10 +247,10 @@ export default function ProfitPage({ orders = [], setOrders }) {
   function setPreset(type) {
     const n = new Date();
     let from, to;
-    if (type === 'semaine') {
-      const day = (n.getDay() + 6) % 7; // lundi = 0
-      from = new Date(n); from.setDate(n.getDate() - day);
-      to = new Date(from); to.setDate(from.getDate() + 6);
+    if (type === 'dernier_mois') {
+      // Mois précédent complet (le 1er janvier → tout décembre).
+      from = new Date(n.getFullYear(), n.getMonth() - 1, 1);
+      to = new Date(n.getFullYear(), n.getMonth(), 0);
     } else if (type === 'mois') {
       from = new Date(n.getFullYear(), n.getMonth(), 1);
       to = new Date(n.getFullYear(), n.getMonth() + 1, 0);
@@ -576,7 +576,7 @@ export default function ProfitPage({ orders = [], setOrders }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => setPreset('semaine')} className={presetCls('semaine')}>Cette semaine</button>
+          <button onClick={() => setPreset('dernier_mois')} className={presetCls('dernier_mois')}>Dernier mois</button>
           <button onClick={() => setPreset('mois')} className={presetCls('mois')}>Ce mois</button>
           <button onClick={() => setPreset('annee')} className={presetCls('annee')}>Cette année</button>
           <button onClick={apply} className="px-4 py-2 bg-gray-800 text-white rounded-lg text-sm font-semibold hover:bg-gray-900">Filtrer</button>
