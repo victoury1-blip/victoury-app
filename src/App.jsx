@@ -1347,7 +1347,7 @@ export default function App() {
           <Route path="/retour/scanner" element={<PermGate perm="retour"><RetourPage orders={orders} setOrders={setOrdersWithSync} /></PermGate>} />
           <Route path="/retour/bons" element={<PermGate perm="retour"><RetourPage orders={orders} setOrders={setOrdersWithSync} /></PermGate>} />
           <Route path="/retour/bon/:bonId" element={<PermGate perm="retour"><RetourPage orders={orders} setOrders={setOrdersWithSync} /></PermGate>} />
-          <Route path="/factures" element={<PermGate perm="factures"><FacturesPage orders={orders} /></PermGate>} />
+          <Route path="/factures" element={<PermGate perm="factures"><FacturesPage orders={orders} setOrders={setOrdersWithSync} /></PermGate>} />
           <Route path="/profit" element={<PermGate perm="profit"><ProfitPage orders={orders} setOrders={setOrdersWithSync} /></PermGate>} />
           <Route path="/auto-entrepreneur" element={<PermGate perm="profit"><AutoEntrepreneurPage orders={orders} /></PermGate>} />
           <Route path="/etats" element={<PermGate perm="etats"><EtatsPage /></PermGate>} />

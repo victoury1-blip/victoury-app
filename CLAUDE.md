@@ -73,6 +73,7 @@ The `mapRow(o)` helper in `App.jsx` converts a raw Supabase row to the app's ord
 | `src/components/orders/` | Pieces split out of OrdersPage: StatusBadge, HistoryModal, CustomerHistoryModal, StatusChangeModal, NewOrderModal |
 | `src/lib/dateUtils.js` | `getSysTz` / `now` — timezone-aware timestamp |
 | `src/lib/victId.js` | VICTxxxx id counter (`initVictCounter`, `recalcVictCounter`, `generateVictId`) |
+| `src/lib/factureOzon.ts` | Ozon invoice PDF → rows (`lireLignesOzon`, `lireTotauxOzon`) and order matching by VI code then phone (`rapprocher`); UI in `src/components/factures/ImportOzonModal.jsx` (pdfjs-dist, lazy-loaded) |
 | `src/lib/orderHistory.js` | `getUserDisplayName`, `recordHistory` — order status change logging |
 
 ### Custom Hooks

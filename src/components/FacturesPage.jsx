@@ -1,12 +1,13 @@
 import { memeLivreur } from '../lib/espaceLivreur';
 import React, { useState, useMemo, useEffect } from 'react';
 import { findCityRow, feeFromRow } from '../lib/cityMatch';
-import { Plus, Printer, X, Eye, ArrowLeft, Trash2, RefreshCw, Folder, FolderOpen, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Printer, X, Eye, ArrowLeft, Trash2, RefreshCw, Folder, FolderOpen, ChevronDown, ChevronRight, FileUp } from 'lucide-react';
 import { loadFactures, saveFactures, loadFacturesRemote, supprimerFacture, fusionnerFactures, lireSupprimees, nextRef, ELIGIBLE_STATUSES, estFacturable, statusLabel, dedupeFactures, facturesParCommande, aRefacturer, ignorerRefacture, chargerIgnoresRefacture } from '../data/factures';
 import { supabase } from '../lib/supabase';
 import { cloudGet, cloudSet } from '../lib/cloudSettings';
 import { fmtDate } from '../lib/dateUtils';
 import { useToast } from './Toast';
+import ImportOzonModal from './factures/ImportOzonModal';
 
 /* ─── Auto-fetch Ozone cities frais ─── */
 async function fetchOzoneFrais(livreurId) {
@@ -855,7 +856,7 @@ function libelleMois(cle) {
   const txt = new Date(a, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   return txt.charAt(0).toUpperCase() + txt.slice(1);
 }
-export default function FacturesPage({ orders, livreurLie = null }) {
+export default function FacturesPage({ orders, setOrders = null, livreurLie = null }) {
   // Compte livreur : ses factures seulement, en lecture.
   const lectureSeule = !!livreurLie;
   // Ses factures viennent du serveur, déjà filtrées (il ne lit pas les réglages de l'équipe).
@@ -868,6 +869,7 @@ export default function FacturesPage({ orders, livreurLie = null }) {
   const toast = useToast();
   const [factures, setFactures] = useState(() => loadFactures());
   const [newOpen, setNewOpen] = useState(false);
+  const [ozonOpen, setOzonOpen] = useState(false);
 
   useEffect(() => {
     loadFacturesRemote().then(remote => {
@@ -1032,7 +1034,11 @@ export default function FacturesPage({ orders, livreurLie = null }) {
             <h1 className="text-xl font-bold text-gray-800">Liste des Factures</h1>
             <p className="text-xs text-gray-500 mt-0.5">Gestion des factures des livreurs</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {!lectureSeule && <button onClick={() => setOzonOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-2 bg-gray-900 text-white rounded-lg text-sm font-semibold hover:bg-black">
+              <FileUp size={14} /> Facture Ozon (PDF)
+            </button>}
             {!lectureSeule && <button onClick={() => setNewOpen(true)}
               className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700">
               <Plus size={14} /> Nouvelle facture
@@ -1223,6 +1229,10 @@ export default function FacturesPage({ orders, livreurLie = null }) {
         </table>
         </div>
       </div>
+
+      {ozonOpen && (
+        <ImportOzonModal orders={orders} setOrders={setOrders} onClose={() => setOzonOpen(false)} onCreated={setFactures} />
+      )}
 
       {newOpen && (
         <NewFactureModal orders={(() => {
