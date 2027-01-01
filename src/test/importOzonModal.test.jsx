@@ -37,9 +37,9 @@ describe('ImportOzonModal', () => {
     const { container } = render(<ImportOzonModal orders={orders} setOrders={setOrders} onClose={() => {}} onCreated={onCreated} />);
     fireEvent.change(container.querySelector('input[type=file]'), { target: { files: [new File(['x'], 'ozon.pdf')] } });
     await screen.findByText('Lignes Ozon');
-    expect(screen.getByText(/Introuvable \(ni code/)).toBeTruthy();
-    expect(screen.getByText(/Commande 449.00 DH, Ozon 450.00 DH/)).toBeTruthy();
-    expect(screen.getByText(/Trouvée par téléphone/)).toBeTruthy();
+    expect(screen.getByText(/Introuvable · 0699999999/)).toBeTruthy();
+    expect(screen.getByText(/Commande 449.00 · Ozon 450.00/)).toBeTruthy();
+    expect(screen.getByText(/Par téléphone/)).toBeTruthy();
     fireEvent.click(screen.getByText('Créer la facture (2 colis)'));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     const f = saved[0][0];

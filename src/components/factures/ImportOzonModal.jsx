@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, FileUp, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { X, FileUp, AlertTriangle, ChevronDown } from 'lucide-react';
 import { lireLignesOzon, lireTotauxOzon, rapprocher } from '../../lib/factureOzon';
 import { loadFactures, saveFactures, nextRef, statusLabel, facturesParCommande, aRefacturer } from '../../data/factures';
 import { findCityRow, feeFromRow } from '../../lib/cityMatch';
@@ -7,6 +7,9 @@ import { recordHistory } from '../../lib/orderHistory';
 import { supabase } from '../../lib/supabase';
 import { fmtDate } from '../../lib/dateUtils';
 import { useToast } from '../Toast';
+import { getLiveStatus } from '../../data/statuses';
+
+const libelle = (v) => getLiveStatus(v)?.label || statusLabel(v);
 
 /* Importer la facture PDF d'Ozon Express : chaque ligne est retrouvée dans
  * les commandes (code VI…, sinon téléphone), son statut est mis à jour
@@ -44,6 +47,59 @@ function fraisTarif(liv, ville, statut) {
     return feeFromRow(findCityRow(liste, ville), statut, statut === 'change');
   } catch { return null; }
 }
+
+const STATUT_STYLE = {
+  livre: { pastille: 'bg-green-600 text-white', bord: 'border-s-green-500' },
+  refuse: { pastille: 'bg-red-600 text-white', bord: 'border-s-red-500' },
+  annule: { pastille: 'bg-orange-500 text-white', bord: 'border-s-orange-400' },
+  change: { pastille: 'bg-amber-500 text-white', bord: 'border-s-amber-400' },
+};
+
+function Puce({ ton, children }) {
+  const t = { bleu: 'bg-blue-50 text-blue-700 border-blue-200', vert: 'bg-green-50 text-green-700 border-green-200',
+    orange: 'bg-amber-50 text-amber-800 border-amber-200', rouge: 'bg-red-50 text-red-700 border-red-200',
+    gris: 'bg-gray-100 text-gray-600 border-gray-200' }[ton];
+  return <span className={`inline-flex items-center gap-1 text-[11px] font-semibold border rounded-full px-2 py-0.5 ${t}`}>{children}</span>;
+}
+
+/* Une ligne de la facture Ozon, en carte lisible sur téléphone. */
+const CarteLigne = React.memo(function CarteLigne({ r, coche, onToggle }) {
+  const { ligne: l, commande: o } = r;
+  const ok = !!(o && l.statut);
+  const st = STATUT_STYLE[l.statut] || { pastille: 'bg-gray-500 text-white', bord: 'border-s-gray-300' };
+  return (
+    <label className={`block rounded-xl border border-s-4 ${st.bord} bg-white shadow-sm px-3 py-2.5
+      ${coche ? 'ring-2 ring-blue-300' : ''} ${ok ? 'cursor-pointer' : ''}`}>
+      <div className="flex items-center gap-2.5">
+        <input type="checkbox" className="w-5 h-5 shrink-0 accent-blue-600" disabled={!ok} checked={coche} onChange={onToggle} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[15px] font-bold text-gray-900">{l.code}</span>
+            <span className={`text-[11px] font-bold rounded-full px-2.5 py-0.5 ${st.pastille}`}>{l.statutTexte || '?'}</span>
+          </div>
+          <p className="text-xs text-gray-500 truncate mt-0.5">
+            {o ? (o.recipient?.name || '—') : l.telephone} · {l.ville}{o && o.id !== l.code ? ` · ${o.id}` : ''}
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 mt-2 rounded-lg bg-gray-50 border border-gray-100 text-center divide-x divide-gray-200">
+        <div className="py-1.5"><p className="text-[10px] text-gray-500">Encaissé</p><p className="text-sm font-bold tabular-nums text-gray-900">{fmt(l.crbt)}</p></div>
+        <div className="py-1.5"><p className="text-[10px] text-gray-500">Frais</p><p className="text-sm font-bold tabular-nums text-red-600">−{fmt(l.frais)}</p></div>
+        <div className="py-1.5"><p className="text-[10px] text-gray-500">Net</p><p className={`text-sm font-bold tabular-nums ${l.total < 0 ? 'text-red-600' : 'text-green-700'}`}>{fmt(l.total)}</p></div>
+      </div>
+      <div className="flex flex-wrap gap-1.5 mt-2">
+        {!o && <Puce ton="rouge">❓ Introuvable · {l.telephone || 'sans téléphone'}</Puce>}
+        {o && r.par === 'telephone' && <Puce ton={r.douteux ? 'orange' : 'gris'}>📞 Par téléphone{r.douteux ? ' · à vérifier' : ''}</Puce>}
+        {o && l.statut && o.status !== l.statut && <Puce ton="bleu">{libelle(o.status)} → {libelle(l.statut)}</Puce>}
+        {o && l.statut && o.status === l.statut && <Puce ton="vert">✓ Statut déjà bon</Puce>}
+        {r.ecartPrix !== 0 && <Puce ton="orange">💰 Commande {fmt(o.price)} · Ozon {fmt(l.crbt)}</Puce>}
+        {r.ecartFrais !== 0 && <Puce ton="orange">🚚 Tarif {fmt(r.tarif)} · Ozon {fmt(l.frais)}</Puce>}
+        {r.deja && <Puce ton="gris">🧾 {r.deja.map(e => e.ref).join(', ')}</Puce>}
+        {o && !l.statut && <Puce ton="rouge">Statut « {l.statutTexte} » inconnu</Puce>}
+      </div>
+    </label>
+  );
+});
 
 export default function ImportOzonModal({ orders, setOrders, onClose, onCreated }) {
   const toast = useToast();
@@ -97,6 +153,8 @@ export default function ImportOzonModal({ orders, setOrders, onClose, onCreated 
 
   const choisies = rap.filter(r => coches[r.i]);
   const nonTrouvees = rap.filter(r => !r.commande);
+  const dejaFacturees = rap.filter(r => r.commande && r.deja);
+  const aFacturer = rap.filter(r => r.commande && !r.deja);
   const aChanger = choisies.filter(r => r.commande.status !== r.ligne.statut);
   const ecartsPrix = rap.filter(r => r.commande && r.ecartPrix !== 0);
   const ecartsFrais = rap.filter(r => r.commande && r.ecartFrais !== 0);
@@ -171,9 +229,6 @@ export default function ImportOzonModal({ orders, setOrders, onClose, onCreated 
     onClose();
   }
 
-  const badge = (st) => st === 'livre' ? 'bg-green-100 text-green-700' : st === 'refuse' ? 'bg-red-100 text-red-700'
-    : st === 'annule' ? 'bg-orange-100 text-orange-700' : st === 'change' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-600';
-
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3" role="dialog" aria-modal="true"
       onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
@@ -212,38 +267,21 @@ export default function ImportOzonModal({ orders, setOrders, onClose, onCreated 
                 </div>
               )}
 
-              <div className="border border-gray-200 rounded-xl overflow-hidden divide-y divide-gray-100">
-                {rap.map(r => {
-                  const { ligne: l, commande: o } = r;
-                  const ok = !!(o && l.statut);
-                  return (
-                    <label key={r.i} className={`flex gap-3 px-3 py-2.5 ${coches[r.i] ? 'bg-blue-50/40' : 'bg-white'} ${ok ? 'cursor-pointer' : 'opacity-90'}`}>
-                      <input type="checkbox" className="w-5 h-5 mt-0.5 shrink-0" disabled={!ok} checked={!!coches[r.i]}
-                        onChange={() => setCoches(c => ({ ...c, [r.i]: !c[r.i] }))} />
-                      <div className="flex-1 min-w-0 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono font-bold text-blue-700 truncate">{l.code}{o && o.id !== l.code ? <span className="text-gray-400 font-normal"> · {o.id}</span> : null}</span>
-                          <span className="font-bold tabular-nums whitespace-nowrap">{fmt(l.crbt)} − {fmt(l.frais)} = {fmt(l.total)}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 mt-0.5 text-xs text-gray-600">
-                          <span className="truncate">{o ? (o.recipient?.name || '—') : l.telephone} · {l.ville}</span>
-                          <span className={`px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${badge(l.statut)}`}>{l.statutTexte || '?'}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px] font-semibold">
-                          {!o && <span className="text-red-600">❓ Introuvable (ni code, ni téléphone {l.telephone})</span>}
-                          {o && r.par === 'telephone' && <span className={r.douteux ? 'text-amber-700' : 'text-gray-500'}>📞 Trouvée par téléphone{r.douteux ? ' (plusieurs commandes : à vérifier)' : ''}</span>}
-                          {o && o.status !== l.statut && l.statut && <span className="text-blue-700">{statusLabel(o.status)} → {statusLabel(l.statut)}</span>}
-                          {o && o.status === l.statut && <span className="text-green-700 flex items-center gap-0.5"><CheckCircle2 size={11} /> Statut déjà bon</span>}
-                          {r.ecartPrix !== 0 && <span className="text-amber-700">💰 Commande {fmt(o.price)} DH, Ozon {fmt(l.crbt)} DH</span>}
-                          {r.ecartFrais !== 0 && <span className="text-amber-700">🚚 Tarif {fmt(r.tarif)} DH, Ozon {fmt(l.frais)} DH</span>}
-                          {r.deja && <span className="text-gray-500">Déjà dans {r.deja.map(e => e.ref).join(', ')}</span>}
-                          {o && !l.statut && <span className="text-red-600">Statut « {l.statutTexte} » non reconnu</span>}
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
+              {[
+                { cle: 'nouvelles', titre: '🧾 À facturer', liste: aFacturer, ouvert: true },
+                { cle: 'introuvables', titre: '❓ Introuvables dans l\'app', liste: nonTrouvees, ouvert: true },
+                { cle: 'deja', titre: '✅ Déjà facturées', liste: dejaFacturees, ouvert: false },
+              ].filter(g => g.liste.length).map(g => (
+                <details key={g.cle} open={g.ouvert} className="group rounded-xl border border-gray-200 bg-gray-50/60 overflow-hidden">
+                  <summary className="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none list-none">
+                    <span className="text-sm font-bold text-gray-800">{g.titre} <span className="text-gray-400 font-semibold">({g.liste.length})</span></span>
+                    <ChevronDown size={16} className="text-gray-400 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="p-2 space-y-2">
+                    {g.liste.map(r => <CarteLigne key={r.i} r={r} coche={!!coches[r.i]} onToggle={() => setCoches(c => ({ ...c, [r.i]: !c[r.i] }))} />)}
+                  </div>
+                </details>
+              ))}
 
               <div className="border border-gray-200 rounded-xl overflow-hidden text-sm">
                 <div className="px-3 py-2.5 space-y-1.5">
